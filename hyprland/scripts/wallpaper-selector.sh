@@ -3,10 +3,65 @@
 CORE_WALL_DIR="$HOME/.config/wallpapers/library"
 USER_WALL_DIR="$HOME/Pictures/Wallpapers"
 CURRENT_WALLPAPER_FILE="$HOME/.config/wallpapers/.current_wallpaper"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 SCRIPT_ACTION="$1"
 
 # Create user directory if missing to prevent find errors
 mkdir -p "$USER_WALL_DIR"
+
+is_on_battery() {
+    local found_ac=0
+    for ac in /sys/class/power_supply/A{C,DP,CAD}* /sys/class/power_supply/online; do
+        if [[ -f "$ac/online" ]]; then
+            found_ac=1
+            if [[ $(cat "$ac/online" 2>/dev/null) -eq 1 ]]; then
+                return 1 # Plugged into AC
+            fi
+        fi
+    done
+    [[ $found_ac -eq 1 ]] && return 0 # Found AC and it was offline
+
+    for bat in /sys/class/power_supply/BAT*; do
+        if [[ -f "$bat/status" ]]; then
+            local status
+            status=$(cat "$bat/status" 2>/dev/null)
+            [[ "$status" == "Discharging" ]] && return 0
+        fi
+    done
+    return 1 # Default to AC (e.g. desktop)
+}
+
+sync_power_state() {
+    local notify_flag="$1"
+    local paused="false"
+    local notify_msg="Live Wallpaper Resumed (AC Power)"
+    if is_on_battery; then
+        paused="true"
+        notify_msg="Live Wallpaper Paused (Battery Power)"
+    fi
+
+    local found_socket=0
+    for sock in "$RUNTIME_DIR"/mpvpaper-*.sock; do
+        if [[ -S "$sock" ]]; then
+            found_socket=1
+            if command -v socat >/dev/null 2>&1; then
+                echo "{\"command\": [\"set_property\", \"pause\", $paused]}" | socat - UNIX-CONNECT:"$sock" >/dev/null 2>&1
+            else
+                python3 -c "
+import socket
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.connect('$sock')
+s.sendall(b'{\"command\": [\"set_property\", \"pause\", $paused]}\n')
+s.close()
+" 2>/dev/null
+            fi
+        fi
+    done
+
+    if [[ $found_socket -eq 1 && "$notify_flag" == "--notify" ]]; then
+        notify-send -u low -i "preferences-desktop-wallpaper" -h string:x-canonical-private-synchronous:sys-wallpaper "WALLPAPER POWER PROTOCOL" "$notify_msg" 2>/dev/null &
+    fi
+}
 
 apply_wallpaper() {
     local wall="$1"
@@ -29,6 +84,7 @@ apply_wallpaper() {
         pkill -x mpvpaper 2>/dev/null
         pkill -x swaybg 2>/dev/null
     fi
+    rm -f "$RUNTIME_DIR"/mpvpaper-*.sock 2>/dev/null
     [[ $had_proc -eq 1 ]] && sleep 0.1
     
     # Determine type
@@ -45,10 +101,20 @@ apply_wallpaper() {
                 fade_opt="--script=$HOME/.config/wallpapers/fade.lua --script-opts=fade_duration=1.0"
             fi
             
+            local sock="$RUNTIME_DIR/mpvpaper-${monitor}.sock"
+            rm -f "$sock"
+
+            # If launching on battery, start paused immediately to save power
+            local pause_opt=""
+            if is_on_battery; then
+                pause_opt="--pause=yes"
+            fi
+
             # Using both loop-file and loop-playlist, plus keep-open to prevent premature exiting
             # Added hwdec=auto-safe to enable GPU decoding and reduce CPU draw from ~23% to <1%
+            # Added input-ipc-server for zero-restart pause/resume when power source toggles
             mpvpaper -p -f "$monitor" "$wall" \
-                -o "--no-audio --hwdec=auto-safe --loop-file=inf --loop-playlist=inf --keep-open=yes --fullscreen --panscan=1.0 --no-osc --no-osd-bar \
+                -o "--no-audio --hwdec=auto-safe $pause_opt --input-ipc-server=$sock --loop-file=inf --loop-playlist=inf --keep-open=yes --fullscreen --panscan=1.0 --no-osc --no-osd-bar \
                     --geometry=100%x100% $fade_opt"
         else
             # Static image settings (swaybg is lighter and more stable for images)
@@ -84,6 +150,11 @@ apply_wallpaper() {
         [[ "$SCRIPT_ACTION" != "--init" ]] && hyprctl reload 2>/dev/null
     fi
 }
+
+if [[ "$1" == "--power-sync" ]]; then
+    sync_power_state "$2"
+    exit 0
+fi
 
 if [[ "$1" == "--set" && -n "$2" ]]; then
     apply_wallpaper "$2"

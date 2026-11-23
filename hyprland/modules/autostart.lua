@@ -24,6 +24,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("~/.config/hypr/scripts/wallpaper-selector.sh --init")
     hl.exec_cmd("killall waybar; exec waybar")
     hl.exec_cmd("~/.config/swaync/scripts/swaync-start.sh &")
+    hl.exec_cmd("~/.config/hypr/scripts/wallpaper-power-watcher.sh &")
     -- hl.exec_cmd("~/.config/hypr/scripts/portal-watcher.sh") -- Opt-in captive portal daemon for public Wi-Fi
 end)
 

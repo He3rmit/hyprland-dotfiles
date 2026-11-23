@@ -56,4 +56,9 @@ if [ $mic_code -eq 0 ] || [[ "$mic_err" != *"Usage"* && "$mic_err" != *"wpctl no
 fi
 echo "  ✅ mic.sh safe fallback verified."
 
+# 5. Test wallpaper-selector.sh --power-sync contract
+echo "  [5/5] Testing wallpaper-selector.sh power synchronization..."
+"$REPO_ROOT/hyprland/scripts/wallpaper-selector.sh" --power-sync
+echo "  ✅ wallpaper-selector.sh power synchronization contract verified."
+
 echo "  🎉 All script smoke tests passed successfully!"

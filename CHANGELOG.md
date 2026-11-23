@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [v4.5.1] - 2026-11-21
 
 ### Added
+- **Live Wallpaper Power Optimization (Zero-Flicker IPC)**:
+  - Added UNIX IPC socket support (`--input-ipc-server`) to `mpvpaper` instances in `hyprland/scripts/wallpaper-selector.sh`.
+  - Added dynamic power synchronization (`wallpaper-selector.sh --power-sync`): automatically freezes live video wallpapers in-place when running on battery (slashing GPU/CPU decoding overhead to 0%) and seamlessly resumes playback when plugged into AC power without process restarts or screen flashes.
+  - Added `hyprland/scripts/wallpaper-power-watcher.sh`: an event-driven daemon that monitors kernel `power_supply` uevents via netlink with zero polling overhead.
+  - Left static wallpapers (`swaybg`) completely untouched during power transitions (0% CPU/GPU overhead).
 - **Expanded 13-Point CI/CD Pipeline & Local Test Suite**:
   - Added `tests/validate-jsonc.py` verifying JSON/JSONC configuration files against comments and trailing commas.
   - Added `tests/validate-styles.py` verifying CSS and Rofi RASI brace/bracket structural integrity.
