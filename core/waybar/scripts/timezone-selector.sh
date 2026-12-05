@@ -1,9 +1,9 @@
 #!/bin/bash
 # -----------------------------------------------------
-# Waybar World Clock & Timezone Selector (Rofi Runner Theme)
+# Waybar World Clock & Timezone Selector (Rofi Selector Theme)
 # -----------------------------------------------------
 
-THEME="$HOME/.config/rofi/themes/runner.rasi"
+THEME="$HOME/.config/rofi/themes/selector.rasi"
 [ ! -f "$THEME" ] && THEME="$HOME/.config/rofi/config.rasi"
 
 CITIES=(
