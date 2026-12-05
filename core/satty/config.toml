@@ -24,14 +24,16 @@ save-after-copy = false
 # UI / Canvas behavior
 default-hide-toolbars = false
 focus-toggles-toolbars = false
-default-fill-shapes = false
-default-round-caps = true
 primary-highlighter = "block"
-corner-roundness = 8
 
 # Hotkey action triggers
 actions-on-enter = ["save-to-clipboard"]
 actions-on-escape = ["exit"]
+
+[style]
+fill = false
+round-caps = true
+corner-radius = 8
 
 [font]
 family = "JetBrainsMono Nerd Font"
