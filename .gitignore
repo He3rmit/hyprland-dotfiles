@@ -41,7 +41,7 @@ titanfall-media-pack.tar.gz
 
 # Ai Tasks
 # Ignore specific tasks and handoffs, but keep templates
-.ai/tasks/*.md
+.ai/tasks/**/*.md
 !.ai/tasks/_template.md
 
 
