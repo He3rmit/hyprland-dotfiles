@@ -5,7 +5,9 @@
 
 THEME="$HOME/.config/rofi/themes/clipboard.rasi"
 CACHE_DIR="$HOME/.cache/cliphist-thumbnails"
-mkdir -p "$CACHE_DIR"
+PINS_FILE="$HOME/.local/share/cliphist-pins"
+mkdir -p "$CACHE_DIR" "${PINS_FILE%/*}"
+[ -f "$PINS_FILE" ] || : > "$PINS_FILE"
 
 # Source Pywal colors for wallpaper-first palette
 WAL_COLORS="$HOME/.cache/wal/colors.sh"
@@ -30,7 +32,7 @@ export MAGICK_TIME_LIMIT=5
 (find "$CACHE_DIR" -type f -mtime +3 -delete 2>/dev/null) &
 
 # Keybind cheat sheet shown at the bottom of the popup
-KEYBIND_HINTS="Enter: Paste  |  Shift+Enter: Multi-Select  |  Alt+P: Preview  |  Alt+E: Edit  |  Alt+O: URL  |  Alt+Del: Delete  |  Alt+Shift+Del: Wipe"
+KEYBIND_HINTS="Enter: Paste  |  Shift+Enter: Multi-Select  |  Alt+P: Preview  |  Alt+E: Edit  |  Alt+O: URL  |  Alt+S: Pin  |  Alt+Del: Delete  |  Alt+Shift+Del: Wipe"
 
 notify_pilot() {
     notify-send -u normal -a "Titanfall Systems" -i "terminal" "$1" "$2"
@@ -80,8 +82,9 @@ paste_to_active_window() {
             waited=$((waited + 1))
         done
 
-        # Micro-settle buffer for Wayland input server & client focus event processing
-        sleep 0.03
+        # Micro-settle buffer so wl-copy finishes registering clipboard ownership
+        # and the Wayland input server processes the focus event before wtype fires.
+        sleep 0.08
 
         if is_terminal_window "$TARGET_WINDOW_CLASS"; then
             wtype -M ctrl -M shift -s 30 -k v -s 30 -m shift -m ctrl
@@ -91,9 +94,43 @@ paste_to_active_window() {
     ) &
 }
 
+remove_pin() {
+    local id="$1" grep_status
+    if grep -vxF "$id" "$PINS_FILE" > "$PINS_FILE.tmp"; then
+        :
+    else
+        grep_status=$?
+        if [ "$grep_status" -ne 1 ]; then
+            rm -f "$PINS_FILE.tmp"
+            notify_pilot "Pin Update Failed" "Could not update the clipboard pin list."
+            return 1
+        fi
+    fi
+
+    if ! mv "$PINS_FILE.tmp" "$PINS_FILE"; then
+        rm -f "$PINS_FILE.tmp"
+        notify_pilot "Pin Update Failed" "Could not update the clipboard pin list."
+        return 1
+    fi
+}
+
 generate_list() {
     local img_count=0
     local sync_count=0
+    local pin_tmp unpin_tmp
+    pin_tmp=$(mktemp) || return 1
+    unpin_tmp=$(mktemp) || return 1
+
+    # Record an entry, routing pinned items to the top of the list.
+    emit_entry() {
+        local _id="$1" _label="$2" _icon="$3"
+        if [ -f "$PINS_FILE" ] && grep -qxF "$_id" "$PINS_FILE" 2>/dev/null; then
+            printf '%s\t\xf3\xb0\x90\x83 %s\0icon\x1f%s\n' "$_id" "$_label" "$_icon" >> "$pin_tmp"
+        else
+            printf '%s\t%s\0icon\x1f%s\n' "$_id" "$_label" "$_icon" >> "$unpin_tmp"
+        fi
+    }
+
     cliphist list | head -n 150 | while IFS=$'\t' read -r id content; do
         
         # Detect file paths or file URIs (including paths containing spaces)
@@ -156,14 +193,14 @@ generate_list() {
                     ;;
             esac
 
-            echo -en "${id}\t${label}\0icon\x1f${icon_val}\n"
+            emit_entry "$id" "$label" "$icon_val"
 
         elif [ -n "$file_path" ] && [ -d "$file_path" ]; then
             filename="${file_path##*/}"
             [ -z "$filename" ] && filename="$file_path"
             label="󰉋 Folder • ${filename}"
             icon_val="folder"
-            echo -en "${id}\t${label}\0icon\x1f${icon_val}\n"
+            emit_entry "$id" "$label" "$icon_val"
 
         elif [[ "$content" =~ binary.*data ]]; then
             preview_file="$CACHE_DIR/${id}.png"
@@ -200,7 +237,7 @@ generate_list() {
 
             icon_val="$preview_file"
             [ ! -f "$preview_file" ] && icon_val="image-x-generic"
-            echo -en "${id}\t${label}\0icon\x1f${icon_val}\n"
+            emit_entry "$id" "$label" "$icon_val"
 
         else
             clean="${content//  / }"
@@ -218,25 +255,28 @@ generate_list() {
                 fi
                 icon_val="$swatch_file"
                 [ ! -f "$swatch_file" ] && icon_val="preferences-color"
-                echo -en "${id}\t${label}\0icon\x1f${icon_val}\n"
+                emit_entry "$id" "$label" "$icon_val"
 
             # URL / Web link detection
             elif [[ "$trimmed" =~ ^https?:// ]]; then
                 label="󰌹 ${clean:0:110}"
-                echo -en "${id}\t${label}\0icon\x1fapplications-internet\n"
+                emit_entry "$id" "$label" "applications-internet"
 
             # Shell commands and code blocks detection
             elif [[ "$trimmed" =~ ^(sudo|git|curl|pacman|yay|docker|npm|cargo|pip|export|def|class|function|import|const|let|var)[[:space:]] ]]; then
                 label="󰞷 ${clean:0:110}"
-                echo -en "${id}\t${label}\0icon\x1futilities-terminal\n"
+                emit_entry "$id" "$label" "utilities-terminal"
 
             # Standard text snippet (uses Papirus text editor icon instead of giant blank paper)
             else
                 label="󰦨 ${clean:0:110}"
-                echo -en "${id}\t${label}\0icon\x1faccessories-text-editor\n"
+                emit_entry "$id" "$label" "accessories-text-editor"
             fi
         fi
     done
+
+    cat "$pin_tmp" "$unpin_tmp"
+    rm -f "$pin_tmp" "$unpin_tmp"
 }
 
 # Kill Rofi if already running
@@ -256,7 +296,8 @@ selection=$(generate_list | rofi -dmenu \
     -kb-custom-2 "Alt+Shift+Delete" \
     -kb-custom-3 "Alt+p" \
     -kb-custom-4 "Alt+e" \
-    -kb-custom-5 "Alt+o")
+    -kb-custom-5 "Alt+o" \
+    -kb-custom-6 "Alt+s")
 
 exit_code=$?
 [ -z "$selection" ] && exit 0
@@ -372,7 +413,7 @@ case $exit_code in
         ;;
 
     10) # Alt+Delete — Delete Entry (Deep Purge)
-        echo "$clip_ids" | while read -r id; do
+        while read -r id; do
             [ -z "$id" ] && continue
             decoded=$(cliphist decode "$id" 2>/dev/null)
             if [[ "$decoded" =~ ^file://(.+/.cache/pilot-hydra/ck_[^[:space:]]+) ]]; then
@@ -380,12 +421,14 @@ case $exit_code in
             fi
             rm -f "$CACHE_DIR/${id}.png" "$CACHE_DIR/preview_${id}.png"
             cliphist list | awk -F'\t' -v id="$id" '$1 == id { print; exit }' | cliphist delete
-        done
+            remove_pin "$id" || exit 1
+        done <<< "$clip_ids"
         notify_pilot "Entry Purged" "Clipboard item and thumbnail cache removed."
         ;;
 
     11) # Alt+Shift+Delete — Wipe All (Nuke)
         cliphist wipe
+        : > "$PINS_FILE"
         rm -rf "${CACHE_DIR:?}"/*
         rm -rf "$HOME/.cache/pilot-hydra"/*
         notify-send -u critical -a "Titanfall Systems" "DATABASE PURGED" "History and Hydra Cache erased."
@@ -510,5 +553,17 @@ case $exit_code in
             done
             notify_pilot "Uplink Active" "Opening ${open_count} URL(s) in browser..."
         fi
+        ;;
+
+    15) # Alt+S — Pin / Unpin Selection (pinned items float to the top)
+        while read -r id; do
+            [ -z "$id" ] && continue
+            if grep -qxF "$id" "$PINS_FILE" 2>/dev/null; then
+                remove_pin "$id" || exit 1
+            else
+                echo "$id" >> "$PINS_FILE"
+            fi
+        done <<< "$clip_ids"
+        notify_pilot "Pin Toggled" "Clipboard pin state updated. Reopen to see the new order."
         ;;
 esac

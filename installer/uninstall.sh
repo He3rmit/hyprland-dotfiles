@@ -54,7 +54,7 @@ gum style --foreground 244 \
     "  Clean Wireplumber        — Remove audio config overrides" \
     "  Clean SDDM Theme         — Remove cinematic login override" \
     "  Uninstall Core Rice      — Remove WM (Hyprland), bars, and rice tools" \
-    "  Uninstall Extra Apps     — Remove Kitty, Alacritty, Dolphin, Ark, etc." \
+    "  Uninstall Extra Apps     — Remove Kitty, Alacritty, Thunar, File-Roller, etc." \
     "  Uninstall Gum Engine     — Purge the UI tool itself after sign-off" \
     "  FULL PURGE               — Everything (Except system-critical items)"
 echo ""
@@ -220,7 +220,7 @@ fi
 if [[ "$MODULES" == *"Uninstall Extra Apps"* ]] || [ "$FULL_EJECT" = true ]; then
     print_step ">> Analyzing Extra Apps for removal..."
     if pacman -Qi "plasma-desktop" &>/dev/null; then
-        print_warning "KDE Plasma detected. Protecting shared apps (Dolphin, Ark, etc.)."
+        print_warning "KDE Plasma detected. Protecting shared apps (Thunar, File-Roller, etc.)."
         TARGET_EXTRAS=("kitty" "alacritty")
     else
         TARGET_EXTRAS=("${EXTRA_APPS[@]}")

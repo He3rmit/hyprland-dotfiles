@@ -16,11 +16,25 @@ case "$1" in
         $WPCTL set-mute @DEFAULT_AUDIO_SINK@ toggle
     fi
     ;;
+  mute)
+    # Mute-as-on semantics so a lit tile means "muted".
+    if [[ "${SWAYNC_TOGGLE_STATE:-}" == "true" ]]; then
+        $WPCTL set-mute @DEFAULT_AUDIO_SINK@ 1
+    elif [[ "${SWAYNC_TOGGLE_STATE:-}" == "false" ]]; then
+        $WPCTL set-mute @DEFAULT_AUDIO_SINK@ 0
+    else
+        $WPCTL set-mute @DEFAULT_AUDIO_SINK@ toggle
+    fi
+    ;;
   status)
     [[ "$($WPCTL get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)" == *"MUTED"* ]] && echo false || echo true
     exit 0
     ;;
-  *) echo "Usage: $0 {up|down|toggle|status}" >&2; exit 1 ;;
+  mute-status)
+    [[ "$($WPCTL get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)" == *"MUTED"* ]] && echo true || echo false
+    exit 0
+    ;;
+  *) echo "Usage: $0 {up|down|toggle|mute|status|mute-status}" >&2; exit 1 ;;
 esac
 
 OUT=$($WPCTL get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)

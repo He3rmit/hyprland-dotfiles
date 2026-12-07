@@ -41,15 +41,31 @@ case "$1" in
         fi
         ;;
     sunset)
+        # Respect the effective hyprsunset.conf (host override wins over the
+        # shipped default). Fall back to a warm 4500K if nothing is configured.
+        SUNSET_ARGS="-t 4500"
+        HYPRSUNSET_CONF="$HOME/.config/hypr/hyprsunset.conf"
+        if [ -f "$HYPRSUNSET_CONF" ]; then
+            conf_temp=$(sed -n 's/^[[:space:]]*temperature[[:space:]]*=[[:space:]]*\([0-9]*\).*/\1/p' "$HYPRSUNSET_CONF" 2>/dev/null | tail -n1)
+            conf_gamma=$(sed -n 's/^[[:space:]]*gamma[[:space:]]*=[[:space:]]*\([0-9.]*\).*/\1/p' "$HYPRSUNSET_CONF" 2>/dev/null | tail -n1)
+            [ -n "$conf_temp" ] && SUNSET_ARGS="-t $conf_temp"
+            if [ -n "$conf_gamma" ]; then
+                # hyprsunset CLI gamma is a percentage; the conf may store a
+                # 0-1 fraction (e.g. 0.8) or a percent (e.g. 80). Normalize to %.
+                conf_gamma_pct=$(awk -v g="$conf_gamma" 'BEGIN { if (g + 0 <= 1.0) printf "%d", g * 100; else printf "%d", g }')
+                [ -n "$conf_gamma_pct" ] && SUNSET_ARGS="$SUNSET_ARGS -g $conf_gamma_pct"
+            fi
+        fi
+        export SUNSET_ARGS
         if [[ "${SWAYNC_TOGGLE_STATE:-}" == "true" ]]; then
             (
                 nohup bash -c '
                     STATE_FILE="/tmp/hypr-sunset.active"
                     pkill -x hyprsunset 2>/dev/null
                     while pgrep -u "$UID" -x hyprsunset >/dev/null; do sleep 0.05; done
-                    hyprctl dispatch "hl.dsp.exec_cmd(\"hyprsunset -t 4500\")" >/dev/null 2>&1
+                    hyprctl dispatch "hl.dsp.exec_cmd(\"hyprsunset $SUNSET_ARGS\")" >/dev/null 2>&1
                     touch "$STATE_FILE"
-                    notify-send -a "Night Light" -u low -i "weather-clear-night" -h string:x-canonical-private-synchronous:sys-sunset "Night Light" "Engaged (Warm 4500K) 🌙" 2>/dev/null
+                    notify-send -a "Night Light" -u low -i "weather-clear-night" -h string:x-canonical-private-synchronous:sys-sunset "Night Light" "Engaged 🌙" 2>/dev/null
                 ' </dev/null >/dev/null 2>&1 &
             )
         elif [[ "${SWAYNC_TOGGLE_STATE:-}" == "false" ]]; then
@@ -77,9 +93,9 @@ case "$1" in
                     else
                         pkill -x hyprsunset 2>/dev/null
                         while pgrep -u "$UID" -x hyprsunset >/dev/null; do sleep 0.05; done
-                        hyprctl dispatch "hl.dsp.exec_cmd(\"hyprsunset -t 4500\")" >/dev/null 2>&1
+                        hyprctl dispatch "hl.dsp.exec_cmd(\"hyprsunset $SUNSET_ARGS\")" >/dev/null 2>&1
                         touch "$STATE_FILE"
-                        notify-send -a "Night Light" -u low -i "weather-clear-night" -h string:x-canonical-private-synchronous:sys-sunset "Night Light" "Engaged (Warm 4500K) 🌙" 2>/dev/null
+                        notify-send -a "Night Light" -u low -i "weather-clear-night" -h string:x-canonical-private-synchronous:sys-sunset "Night Light" "Engaged 🌙" 2>/dev/null
                     fi
                 ' </dev/null >/dev/null 2>&1 &
             )
@@ -105,5 +121,13 @@ case "$1" in
         ;;
     gamemode-status)
         ~/.config/hypr/scripts/gamemode.sh --check
+        ;;
+    mute)
+        # Decouple from SwayNC's thread: a synchronous notify-send during the
+        # button callback can crash/restart SwayNC (same class as gamemode).
+        (nohup ~/.config/swaync/scripts/volume.sh mute </dev/null >/dev/null 2>&1 &)
+        ;;
+    mute-status)
+        ~/.config/swaync/scripts/volume.sh mute-status
         ;;
 esac

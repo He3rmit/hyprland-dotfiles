@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v4.6.0] - 2026-12-07
+
+### Added
+- **Rofi Clipboard Pinning**: Added a persistent pin list (`~/.local/share/cliphist-pins`) toggled with `Alt+S`; pinned entries are listed first with a pin marker and stay in sync on single delete and Wipe-All (`hyprland/scripts/cliphist-rofi.sh`).
+- **SwayNC Audio Mute Tile**: Added a default-sink mute quick-action to the control-center button grid (`core/swaync/config.json`).
+- **Wi-Fi Network Hub Parity**: The Rofi network hub now lists saved (known) networks as `[Saved • Disconnected]` (deduped against the scan list) and offers Reconnect / Forget-Unpair for the active network, matching the Bluetooth hub (`hyprland/scripts/rofi-network.sh`).
+- **SDDM Wallpaper Switcher**: Added `pilot-control sddm --wallpaper <path>` to swap the Astronaut login background (image or video). Copies the asset into the theme, fixes `sddm` readability, updates the deployed and repo `theme.conf.user`, and prunes the previous override so `Movies/` does not grow (`home/.local/bin/pilot-control`).
+- **Local Regression Suite**: Added `tests/test-ui-regressions.py` covering clipboard pinning, the SwayNC toggle state, and the SDDM wallpaper switcher, wired into `tests/test-scripts-smoke.sh`.
+
+### Changed
+- **SwayNC Toggle State**: The gamemode, night-light, and mute tiles now use `type: toggle` + `update-command` so their active state is visible (`core/swaync/config.json`).
+- **Night Light Host Respect**: The Night Light toggle applies the effective `hyprsunset.conf` temperature and gamma (host override wins over the default) with a 4500K fallback (`core/swaync/scripts/pilot-control.sh`).
+- **Screenshot Annotator Layering**: Satty opens as a pinned floating window and fullscreen windows are dropped before annotation so it is immediately interactive (`hyprland/modules/windowrules.lua`, `hyprland/scripts/screenshot-swappy.sh`).
+- **Wallpaper Effects Menu**: Removed the `[ PILOT VISION ]` / `[ DIGITAL MODES ]` headers and renamed the prompt to "Wallpaper Effect" (`hyprland/scripts/wallpaper-effects.sh`).
+- **Docs Sync**: Updated `MANUAL.md`, `README.md`, and the launcher placeholder to match current behavior; corrected the `pilot-control` CLI section, screenshot comments (Satty), and the wallpaper-effect notification.
+
+### Fixed
+- **Installer Stow Conflict**: The stow module now sweeps a stale real `~/.config/waybar/style.css` (link-break artifact) before `stow`, resolving `cannot stow ... over existing target` failures (`installer/modules/01-stow-configs.sh`).
+- **Installer Diagnostics**: Modules now run without `gum spin`, so their real output and error messages are shown instead of a generic "Module failed" (`installer/install.sh`).
+- **SwayNC Mute Crash**: The mute tile no longer restarts SwayNC — its action is decoupled from the panel thread (detached `volume.sh mute`) and uses correct mute-state semantics (`core/swaync/scripts/pilot-control.sh`, `core/swaync/scripts/volume.sh`).
+- **Satty Save Dialog Focus**: Removed the over-restrictive `stay_focused` window rule that prevented Satty's save/export dialog from receiving focus (`hyprland/modules/windowrules.lua`).
+- **Clipboard Paste Race**: Increased the pre-`wtype` settle buffer so `wl-copy` ownership registers before pasting (`hyprland/scripts/cliphist-rofi.sh`).
+- **Uninstall Text**: Updated stale `Dolphin, Ark` references to `Thunar, File-Roller` (`installer/uninstall.sh`).
+
+---
+
 ## [v4.5.1] - 2026-11-21
 
 ### Added

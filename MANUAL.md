@@ -1,4 +1,4 @@
-# 🚀 Titanfall Pilot HUD — Operator Manual (v4.5.1)
+# 🚀 Titanfall Pilot HUD — Operator Manual (v4.6.0)
 
 > *"A modular, portable, and universal desktop environment."*
 
@@ -56,16 +56,17 @@ The workspace binds use **Physical Keycodes**, not characters. Result: your hand
 | `Super + Tab` | **Window Switcher** (Search & Focus across all workspaces) |
 | `Alt + Tab` | **Instant Window Flip** (Instant A/B toggle between last 2 windows, zero menu) |
 | `Super + Alt + W` | **Wallpaper Selector** |
-| `Super + Alt + E` | **Visual Effects Menu** |
+| `Super + Alt + E` | **Wallpaper Effects Menu** |
 | `Super + Alt + /` | **Tactical Briefing** (Searchable Cheat Sheet) |
 
 > [!TIP]
-> **Command Palette Capabilities (`Super + Space` / `Super + R`)**:
-> - **Desktop Apps**: Instant launch with application icons and metadata fuzzy search.
+> **Command Palette Capabilities (`Super + Space` / `Super + R`)**
+> - **Desktop Apps**: Instant launch with application icons; type keywords to filter (matches app names + hidden metadata).
 > - **In-line Calculator**: Type `50 * 12 + 10`, `sqrt(144)`, or `2^8` and press Enter &rarr; copies result to clipboard.
-> - **Web Search Bangs**: Type `? <query>` or `!g` (Google), `!w` (ArchWiki), `!yt` (YouTube), `!gh` (GitHub), `!ddg` (DuckDuckGo), `!r` (Reddit).
-> - **Direct URLs**: Type `https://...` or `github.com` to open directly in default browser.
-> - **Terminal Execution**: Type `> <command>` to run inside a floating Kitty window.
+> - **Web Search Bangs**: `?`/`!g` (Google), `!w` (ArchWiki), `!yt` (YouTube), `!gh` (GitHub), `!ddg` (DuckDuckGo), `!r` (Reddit).
+> - **Window Switcher**: `@ <q>` or `w <q>` jumps to the active-window picker.
+> - **Direct URLs**: Type `https://...` or `github.com` to open directly in the default browser.
+> - **Terminal Execution**: Type `> <cmd>` or `: <cmd>` to run inside a floating Kitty window.
 > - **Smart Fallback**: Any unmatched query automatically searches Google.
 
 ### 🎯 Group 2: Personal Workspaces
@@ -114,10 +115,15 @@ You can launch it by running this script in your terminal:
 `~/.config/hypr/scripts/pilot-control-gui.sh`
 
 ### ⌨️ The CLI (Terminal Access)
-For advanced operators, the `pilot-control` binary provides direct system hooks:
-- `pilot-control sddm --disengage`: Safely restores default SDDM visuals (removes cinematic video overrides).
-- `pilot-control bluetooth --toggle`: Tactical peripheral control.
+For advanced operators, the `pilot-control` binary manages the cinematic SDDM login HUD:
+- `pilot-control sddm --engage`: Links the cinematic theme overrides (combat mode).
+- `pilot-control sddm --disengage`: Removes the overrides and restores default SDDM visuals.
+- `pilot-control sddm --status`: Reports whether the cinematic override is currently active.
+- `pilot-control sddm --wallpaper <path>`: Swaps the login `Background` image/video. The previous override is pruned automatically so `Movies/` does not grow; shipped defaults are preserved.
 - `pilot-control help`: Displays the full command manifest.
+
+> [!NOTE]
+> Wi-Fi / Bluetooth toggles are handled by the SwayNC quick tiles (`~/.config/swaync/scripts/pilot-control.sh`), not the `pilot-control` binary.
 
 ---
 

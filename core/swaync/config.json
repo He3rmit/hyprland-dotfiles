@@ -58,11 +58,15 @@
         },
         {
           "label": "󰊖",
-          "command": "~/.config/swaync/scripts/pilot-control.sh gamemode"
+          "type": "toggle",
+          "command": "~/.config/swaync/scripts/pilot-control.sh gamemode",
+          "update-command": "~/.config/swaync/scripts/pilot-control.sh gamemode-status"
         },
         {
           "label": "󰌵",
-          "command": "~/.config/swaync/scripts/pilot-control.sh sunset"
+          "type": "toggle",
+          "command": "~/.config/swaync/scripts/pilot-control.sh sunset",
+          "update-command": "~/.config/swaync/scripts/pilot-control.sh sunset-status"
         },
         {
           "label": "󰄄",
@@ -79,6 +83,12 @@
         {
           "label": "󰅇",
           "command": "~/.config/hypr/scripts/cliphist-rofi.sh"
+        },
+        {
+          "label": "󰝟",
+          "type": "toggle",
+          "command": "~/.config/swaync/scripts/pilot-control.sh mute",
+          "update-command": "~/.config/swaync/scripts/pilot-control.sh mute-status"
         }
       ]
     },

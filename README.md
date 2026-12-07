@@ -3,7 +3,7 @@
 This is a fully declarative, hardware-agnostic ricing project for Arch Linux and Hyprland, heavily inspired by the Titanfall aesthetic. It has evolved into a stable, multi-host framework with dynamic display scaling, international layout support, and a dynamic wallpaper effects engine.
 
 ## 🔗 Repository Notice
-This is the **Stable Release** version (v4.5.1). It features a completely modular architecture where your personal settings are kept private and machine-specific.
+This is the **Stable Release** version (v4.6.0). It features a completely modular architecture where your personal settings are kept private and machine-specific.
 
 > [!IMPORTANT]
 > **OPERATOR NOTICE**: Keybinds and configurations are heavily at the user's discretion and require personal research. Use this project at your own risk and pace. Enjoy the flight! — **He3rmit**
@@ -13,6 +13,7 @@ This is the **Stable Release** version (v4.5.1). It features a completely modula
 - **Decoupled Media Architecture**: Video wallpapers and SDDM cinematics are hosted via GitHub Releases and downloaded on demand via `fetch-media.sh`. Keeps the Git repository under ~75 MB for fast cloning.
 - **Hardware Auto-Alignment**: Dynamic backlight auto-detection for SwayNC (`amdgpu_bl*` vs `intel_backlight`) and automatic touchpad hardware identification.
 - **Hydra Media Hub**: Native GTK3 Python hub for searching and deploying animated GIFs (Giphy/Klipy), stickers, and emojis (`Super + Shift + E`).
+- **Command Palette**: Spotlight-style launcher (`Super + Space` / `Super + R`) for apps, in-line math, web search bangs, direct URLs, and `>` terminal execution.
 - **Improved Waybar Switcher**: A logic-aware Waybar switcher featuring **Smart Layout Constraints** (prevents Sidebar/Topbar rendering failures) and **Symlink Protection**.
 - **Hardware Detection**: Intelligent installer that auto-detects NVIDIA/Intel/AMD hardware and deploys specific acceleration modules.
 - **Resolution-Agnostic Optics**: Leveraging the Host-Vault scaling protocol, the UI renders perfectly across 1080p, 1440p, 4K, and Ultrawide displays without code changes.
@@ -79,13 +80,13 @@ dotfiles/
 
 ---
 
-## 🚀 Latest Updates (v4.5.1)
+## 🚀 Latest Updates (v4.6.0)
 
-- **Gamemode & Idle Hardening**: Cleanly terminates and relaunches `hypridle` daemon during Game Mode transitions to eliminate screen-locking during gameplay.
-- **Universal Keyboard Backlight**: Switched `hypridle.conf` to a driver-agnostic wildcard selector (`*::kbd_backlight`) for automatic laptop keyboard illumination management across vendor ACPI drivers.
-- **13-Point Local CI Suite**: Comprehensive local testing (`tests/run-local-ci.sh`) covering ShellCheck, luac, ruff, JSONC, CSS/RASI linting, keybinding target integrity, script smoke tests, and Stow template dry-runs.
-- **Automated CD Release Packaging**: Integrated release asset creation, SHA256 checksums, and automated changelog publishing directly into GitHub Actions.
-- **SwayNC & Bluetooth Hardening**: Restored per-app audio controls and hardened Bluetooth reconnect handling following system resume.
+- **Rofi Clipboard Pinning**: Pin frequently-used clips with `Alt+S`; pinned entries float to the top and stay in sync on delete/wipe.
+- **SDDM Wallpaper Switcher**: `pilot-control sddm --wallpaper <path>` swaps the login background (image or video), auto-prunes the previous override, and preserves shipped defaults.
+- **SwayNC Audio Mute Tile**: One-tap default-sink mute from the control-center grid.
+- **Satty Screenshot Focus**: The annotator opens pinned/stay-focused, and fullscreen windows are dropped first so it surfaces immediately.
+- **Installer Hardening**: Modules now surface their real output/errors (no more swallowed `gum spin`), and the stow step clears a stale `waybar/style.css` conflict.
 
 > [!TIP]
 > For full historical changes dating back to v1.1.0, see **[CHANGELOG.md](CHANGELOG.md)** or browse **[GitHub Releases](https://github.com/He3rmit/hyprland-dotfiles/releases)**.
