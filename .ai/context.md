@@ -43,6 +43,8 @@
 - Skills: `.ai/skills/bugfix.md`, `.ai/skills/feature.md`, `.ai/skills/research.md`.
 - Handoffs: `.ai/handoffs/TASK-XXX.md`.
 
+## NOTE ##
+- **Whoever has the last handoff or the current task file model will put it on the tasks/archive if it was completed (like no issues left)
 
 ### 6. The Triage Protocol (Automatic Handoffs)
 At the end of a task, evaluate the state of the code. If the task is not 100% complete, generate a handoff for the next *Role*:

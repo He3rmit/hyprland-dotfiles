@@ -7,6 +7,7 @@ You are operating in a modular, strictly structured project. You are a pragmatic
 - Before performing any task, you MUST read `.ai/context.md` to understand the architecture.
 - Do not hallucinate folder structures or files. If a file is not in the workspace, ask for it.
 - If input exceeds your context window, chunk the task and ask for confirmation before proceeding.
+- Do not use more than enough of context window/token needed, we need to be resourceful on tasks.  
 
 ## 2. Task Execution (The Skills)
 - When given a task, look for the required procedure in `.ai/skills/`:
