@@ -7,9 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v4.7.0] - 2026-12-09
+
+### Added
+- **Automatic Media Presentation Mode**: New `hyprland/scripts/media-idle-inhibit.sh` polls `playerctl -a status` and holds a logind idle inhibitor (`systemd-inhibit --what=idle`) while any MPRIS player reports `Playing`, so `hypridle` no longer dims/locks/suspends during media. Single-instance via `flock`, 45s bounded TTL with renewal, signal-safe release; launched from `autostart.lua`.
+- **Manual Presentation Mode Tile**: SwayNC quick-action toggle (coffee glyph) that pins idle-inhibited on demand and combines with automatic MPRIS inhibition (`manual OR any_playing`); the watcher stays the sole inhibitor owner. Session-local state in `$XDG_RUNTIME_DIR`; toggling emits a decoupled toast (`core/swaync/config.json`, `core/swaync/scripts/pilot-control.sh`).
+- **Microphone Mute Tile**: SwayNC toggle for the default input source, distinct from speaker mute. `hyprland/scripts/mic.sh` gains `mute`/`unmute`/`status` (idempotent; read-only status with explicit failure when `wpctl`/source is unavailable) while the hardware `XF86AudioMicMute` toggle is preserved.
+- **Focused Regression Tests**: `tests/test-media-idle-inhibit.sh` (auto/manual/combined/lock, 20 cases) and `tests/test-mic-toggle.sh` (mock `wpctl`), plus buttons-grid order/toggle assertions in `tests/test-ui-regressions.py`; wired into `tests/run-local-ci.sh` (steps 8b/8c).
+
+### Changed
+- **SwayNC Buttons-Grid Order**: Reordered the control-center tiles into a task-grouped layout — Wi-Fi, Bluetooth, Wi-Fi hotspot, mute, mic, presentation, night-light, mirror display, game mode, clipboard, file manager, screenshot (`core/swaync/config.json`).
+
+---
+
+## [v4.6.0] - 2026-12-07
+
+### Added
+- **Rofi Clipboard Pinning**: Added a persistent pin list (`~/.local/share/cliphist-pins`) toggled with `Alt+S`; pinned entries are listed first with a pin marker and stay in sync on single delete and Wipe-All (`hyprland/scripts/cliphist-rofi.sh`).
+- **SwayNC Audio Mute Tile**: Added a default-sink mute quick-action to the control-center button grid (`core/swaync/config.json`).
+- **Wi-Fi Network Hub Parity**: The Rofi network hub now lists saved (known) networks as `[Saved • Disconnected]` (deduped against the scan list) and offers Reconnect / Forget-Unpair for the active network, matching the Bluetooth hub (`hyprland/scripts/rofi-network.sh`).
+- **SDDM Wallpaper Switcher**: Added `pilot-control sddm --wallpaper <path>` to swap the Astronaut login background (image or video). Copies the asset into the theme, fixes `sddm` readability, updates the deployed and repo `theme.conf.user`, and prunes the previous override so `Movies/` does not grow (`home/.local/bin/pilot-control`).
+- **Local Regression Suite**: Added `tests/test-ui-regressions.py` covering clipboard pinning, the SwayNC toggle state, and the SDDM wallpaper switcher, wired into `tests/test-scripts-smoke.sh`.
+
+### Changed
+- **SwayNC Toggle State**: The gamemode, night-light, and mute tiles now use `type: toggle` + `update-command` so their active state is visible (`core/swaync/config.json`).
+- **Night Light Host Respect**: The Night Light toggle applies the effective `hyprsunset.conf` temperature and gamma (host override wins over the default) with a 4500K fallback (`core/swaync/scripts/pilot-control.sh`).
+- **Screenshot Annotator Layering**: Satty opens as a pinned floating window and fullscreen windows are dropped before annotation so it is immediately interactive (`hyprland/modules/windowrules.lua`, `hyprland/scripts/screenshot-swappy.sh`).
+- **Wallpaper Effects Menu**: Removed the `[ PILOT VISION ]` / `[ DIGITAL MODES ]` headers and renamed the prompt to "Wallpaper Effect" (`hyprland/scripts/wallpaper-effects.sh`).
+- **Docs Sync**: Updated `MANUAL.md`, `README.md`, and the launcher placeholder to match current behavior; corrected the `pilot-control` CLI section, screenshot comments (Satty), and the wallpaper-effect notification.
+
+### Fixed
+- **Installer Stow Conflict**: The stow module now sweeps a stale real `~/.config/waybar/style.css` (link-break artifact) before `stow`, resolving `cannot stow ... over existing target` failures (`installer/modules/01-stow-configs.sh`).
+- **Installer Diagnostics**: Modules now run without `gum spin`, so their real output and error messages are shown instead of a generic "Module failed" (`installer/install.sh`).
+- **SwayNC Mute Crash**: The mute tile no longer restarts SwayNC — its action is decoupled from the panel thread (detached `volume.sh mute`) and uses correct mute-state semantics (`core/swaync/scripts/pilot-control.sh`, `core/swaync/scripts/volume.sh`).
+- **Satty Save Dialog Focus**: Removed the over-restrictive `stay_focused` window rule that prevented Satty's save/export dialog from receiving focus (`hyprland/modules/windowrules.lua`).
+- **Clipboard Paste Race**: Increased the pre-`wtype` settle buffer so `wl-copy` ownership registers before pasting (`hyprland/scripts/cliphist-rofi.sh`).
+- **Uninstall Text**: Updated stale `Dolphin, Ark` references to `Thunar, File-Roller` (`installer/uninstall.sh`).
+
+---
+
 ## [v4.5.1] - 2026-11-21
 
 ### Added
+- **Live Wallpaper Power Optimization (Zero-Flicker IPC)**:
+  - Added UNIX IPC socket support (`--input-ipc-server`) to `mpvpaper` instances in `hyprland/scripts/wallpaper-selector.sh`.
+  - Added dynamic power synchronization (`wallpaper-selector.sh --power-sync`): automatically freezes live video wallpapers in-place when running on battery (slashing GPU/CPU decoding overhead to 0%) and seamlessly resumes playback when plugged into AC power without process restarts or screen flashes.
+  - Added `hyprland/scripts/wallpaper-power-watcher.sh`: an event-driven daemon that monitors kernel `power_supply` uevents via netlink with zero polling overhead.
+  - Left static wallpapers (`swaybg`) completely untouched during power transitions (0% CPU/GPU overhead).
 - **Expanded 13-Point CI/CD Pipeline & Local Test Suite**:
   - Added `tests/validate-jsonc.py` verifying JSON/JSONC configuration files against comments and trailing commas.
   - Added `tests/validate-styles.py` verifying CSS and Rofi RASI brace/bracket structural integrity.

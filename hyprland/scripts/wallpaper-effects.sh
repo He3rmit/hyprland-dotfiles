@@ -18,10 +18,10 @@ CACHE_DIR="$HOME/.cache/wallpaper-thumbnails"
 mkdir -p "$CACHE_DIR"
 
 # If it is an image, prompt the Effects Menu
-EFFECTS="Original\n[ PILOT VISION ]\nBloom (Cinematic)\nVanguard Tactical (Orange/Green)\nBT-7274 Thermal (Red/Yellow)\nCyber HUD (Cyan/Magenta)\nNight Vision\n-\n[ DIGITAL MODES ]\nGlitch (Purge)\nCRT Retro\nNoir (High Contrast)\nPixelate"
-selected_effect=$(echo -e "$EFFECTS" | rofi -dmenu -i -p "󰸉 Vision Mode" -theme "$HOME/.config/rofi/themes/selector.rasi")
+EFFECTS="Original\nBloom (Cinematic)\nVanguard Tactical (Orange/Green)\nBT-7274 Thermal (Red/Yellow)\nCyber HUD (Cyan/Magenta)\nNight Vision\nGlitch (Purge)\nCRT Retro\nNoir (High Contrast)\nPixelate"
+selected_effect=$(echo -e "$EFFECTS" | rofi -dmenu -i -p "󰸉 Wallpaper Effect" -theme "$HOME/.config/rofi/themes/selector.rasi")
 
-if [[ -z "$selected_effect" || "$selected_effect" == "-" || "$selected_effect" == "[ "* ]]; then
+if [[ -z "$selected_effect" ]]; then
     exit 0
 fi
 
@@ -30,7 +30,7 @@ if [[ "$selected_effect" == "Original" ]]; then
     exit 0
 fi
 
-notify-send -t 3000 -h string:x-canonical-private-synchronous:sys-notify -u normal "Wall-E" "Syncing Vision Mode: $selected_effect..." 2>/dev/null &
+notify-send -t 3000 -h string:x-canonical-private-synchronous:sys-notify -u normal "Wall-E" "Syncing Wallpaper Effect: $selected_effect..." 2>/dev/null &
 
 printf -v TIMESTAMP '%(%s)T' -1
 EFFECT_FILE="$CACHE_DIR/current_wallpaper_effect_${TIMESTAMP}.jpg"

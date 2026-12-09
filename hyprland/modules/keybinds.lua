@@ -36,8 +36,8 @@ hl.bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamem
 --  CLUSTER 4: CAPTURE & MEDIA TOOLS (Print & Screen Recording)
 -- ──────────────────────────────────────────────────────────────────────────────
 hl.bind("Print", hl.dsp.exec_cmd("grim - | wl-copy")) -- Full Screen Screenshot to Clipboard
-hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot-swappy.sh")) -- Region Screenshot & Annotate (Swappy)
-hl.bind("CTRL + SHIFT + S", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot-swappy.sh")) -- Region Screenshot & Annotate (Swappy)
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot-swappy.sh")) -- Region Screenshot & Annotate (Satty)
+hl.bind("CTRL + SHIFT + S", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot-swappy.sh")) -- Region Screenshot & Annotate (Satty)
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("~/.config/hypr/scripts/recorder.sh")) -- Screen Recorder (Select Region)
 hl.bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd("~/.config/hypr/scripts/recorder.sh --fullscreen")) -- Screen Recorder (Fullscreen)
 

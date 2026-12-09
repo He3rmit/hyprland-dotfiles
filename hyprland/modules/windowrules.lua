@@ -43,7 +43,7 @@ hl.workspace_rule({
 -- --- MEDIA & CLIPBOARD PREVIEW FLOATING RULES ---
 hl.window_rule({ match = { class = "^(imv)$" }, float = true, center = true, size = "1000 650", no_anim = true })
 hl.window_rule({ match = { class = "^(swappy)$" }, float = true, center = true, no_anim = true })
-hl.window_rule({ match = { class = "^(com.gabm.satty)$" }, float = true, center = true, no_anim = true })
+hl.window_rule({ match = { class = "^(com.gabm.satty)$" }, float = true, center = true, no_anim = true, pin = true })
 hl.window_rule({ match = { title = "^(Clip-Preview)$" }, float = true, center = true, size = "960 540", no_anim = true })
 
 -- --- CALENDAR & PIP RULES ---

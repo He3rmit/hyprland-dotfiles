@@ -3,9 +3,9 @@
 # 1. VALIDATE: Check arguments first before probing audio daemon
 ACTION="${1:-}"
 case "$ACTION" in
-  up|down|toggle) ;;
+  up|down|toggle|mute|unmute|status) ;;
   *)
-    echo "Usage: $0 {up|down|toggle}" >&2
+    echo "Usage: $0 {up|down|toggle|mute|unmute|status}" >&2
     exit 1
     ;;
 esac
@@ -15,9 +15,29 @@ NOTIFY=$(command -v notify-send)
 STEP="5%"
 
 if [[ -z "$WPCTL" ]]; then
-  [[ -n "$NOTIFY" ]] && $NOTIFY -u critical "Mic" "Error: 'wpctl' (Wireplumber) not found in PATH." &
+  if [ "$ACTION" != "status" ] && [[ -n "$NOTIFY" ]]; then
+    $NOTIFY -u critical "Mic" "Error: 'wpctl' (Wireplumber) not found in PATH." &
+  fi
   echo "Error: wpctl not found." >&2
   exit 1
+fi
+
+# 1b. STATUS: read-only query for the SwayNC update-command (no notify/LED).
+if [ "$ACTION" = "status" ]; then
+  OUT=$($WPCTL get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)
+  if [ -z "$OUT" ]; then
+    for i in {1..5}; do
+      sleep 0.1
+      OUT=$($WPCTL get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)
+      [ -n "$OUT" ] && break
+    done
+  fi
+  if [ -z "$OUT" ]; then
+    echo "Error: microphone source not responding." >&2
+    exit 1
+  fi
+  if [[ "$OUT" == *"[MUTED]"* || "$OUT" == *"MUTED"* ]]; then echo true; else echo false; fi
+  exit 0
 fi
 
 # 2. TRANSMIT: Send the command to the audio source
@@ -25,6 +45,8 @@ case "$ACTION" in
   up)     $WPCTL set-volume @DEFAULT_AUDIO_SOURCE@ "$STEP"+ ;;
   down)   $WPCTL set-volume @DEFAULT_AUDIO_SOURCE@ "$STEP"- ;;
   toggle) $WPCTL set-mute @DEFAULT_AUDIO_SOURCE@ toggle ;;
+  mute)   $WPCTL set-mute @DEFAULT_AUDIO_SOURCE@ 1 ;;
+  unmute) $WPCTL set-mute @DEFAULT_AUDIO_SOURCE@ 0 ;;
 esac
 
 # 2. Query audio source state (immediate check with retry fallback for waking devices)

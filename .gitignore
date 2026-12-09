@@ -39,4 +39,12 @@ titanfall-media-pack.tar.gz
 # for Code Testing
 .vscode/
 
+# Ai Tasks
+# Ignore specific tasks and handoffs, but keep templates
+.ai/tasks/**/*.md
+!.ai/tasks/_template.md
+
+
+.ai/handoffs/*.md
+!.ai/handoffs/_template.md
 

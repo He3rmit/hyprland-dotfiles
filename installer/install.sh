@@ -203,15 +203,15 @@ for module in "${SELECTED_MODULES[@]}"; do
 
     if [ -f "$module_script" ]; then
         echo ""
-        if [ "$module" == "00-dependencies" ]; then
-            print_step ">> Deploying $module (Package Installation)..."
-            bash "$module_script"
-        else
-            gum spin --spinner dot --title " Deploying: $module..." -- bash "$module_script"
-        fi
+        print_step ">> Deploying $module..."
+        # Run the module directly (no 'gum spin'). gum spin swallows the module's
+        # stdout/stderr, which hid the true failure cause behind a generic message.
+        bash "$module_script"
+        module_status=$?
 
-        if [ $? -ne 0 ]; then
-            print_error "Module '$module' failed. Aborting."
+        if [ "$module_status" -ne 0 ]; then
+            print_error "Module '$module' failed (exit $module_status). Aborting."
+            print_warning "Review the module output above for the exact failing step."
             exit 1
         fi
         print_success "$module deployed."

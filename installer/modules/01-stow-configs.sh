@@ -43,7 +43,7 @@ find "$HOME/.config" -type l 2>/dev/null | while read -r link; do
     fi
 done
 rm -f "$HOME/.config/swaync/config.json" "$HOME/.config/swaync/theme.css"
-rm -f "$HOME/.config/waybar/config.jsonc"
+rm -f "$HOME/.config/waybar/config.jsonc" "$HOME/.config/waybar/style.css"
 # Preserve active wallpaper state across installer sweeps
 SAVED_WALL=""
 [[ -f "$HOME/.config/wallpapers/.current_wallpaper" ]] && SAVED_WALL=$(cat "$HOME/.config/wallpapers/.current_wallpaper")
