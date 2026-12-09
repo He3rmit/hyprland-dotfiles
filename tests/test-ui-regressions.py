@@ -137,7 +137,7 @@ class ConfigAndWallpaperTests(unittest.TestCase):
             "󰊖": "gamemode-status",
             "󰌵": "sunset-status",
             "󰝟": "mute-status",
-            "󰅸": "presentation-mode-status",
+            "": "presentation-mode-status",
         }
         for label, suffix in expected_updates.items():
             with self.subTest(label=label):
@@ -148,7 +148,7 @@ class ConfigAndWallpaperTests(unittest.TestCase):
         mute = by_label["󰝟"]
         self.assertEqual(mute["command"], "~/.config/swaync/scripts/pilot-control.sh mute")
 
-        pres = by_label["󰅸"]
+        pres = by_label[""]
         self.assertEqual(pres["command"], "~/.config/swaync/scripts/pilot-control.sh presentation-mode")
 
     def _write_stub(self, directory, name, content):
