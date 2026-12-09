@@ -29,7 +29,8 @@ class ClipboardPinTests(unittest.TestCase):
 case "$1" in
     list) cat "$CLIPHIST_HISTORY" ;;
     decode) awk -F '\\t' -v id="$2" '$1 == id { print $2; exit }' "$CLIPHIST_HISTORY" ;;
-    delete|wipe) cat >/dev/null ;;
+    delete) cat >/dev/null ;;
+    wipe) : ;;
 esac
 """,
         )
