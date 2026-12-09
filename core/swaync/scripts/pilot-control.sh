@@ -146,6 +146,13 @@ case "$1" in
         else
             mkdir -p "$(dirname "$PRESENTATION_STATE_FILE")" && : > "$PRESENTATION_STATE_FILE"
         fi
+        # Decoupled feedback toast (same crash-safe pattern as mute/gamemode):
+        # a synchronous notify-send inside the SwayNC callback can crash/restart it.
+        if [ -f "$PRESENTATION_STATE_FILE" ]; then
+            (nohup notify-send -a "Presentation Mode" -u low -i "video-display" -h string:x-canonical-private-synchronous:sys-presentation "Presentation Mode" "Enabled — idle inhibited" </dev/null >/dev/null 2>&1 &)
+        else
+            (nohup notify-send -a "Presentation Mode" -u low -i "video-display" -h string:x-canonical-private-synchronous:sys-presentation "Presentation Mode" "Disabled — idle restored" </dev/null >/dev/null 2>&1 &)
+        fi
         ;;
     presentation-mode-status)
         # Reports the MANUAL override only (not combined MPRIS state).
