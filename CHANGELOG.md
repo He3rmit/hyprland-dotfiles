@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v4.7.0] - 2026-12-09
+
+### Added
+- **Automatic Media Presentation Mode**: New `hyprland/scripts/media-idle-inhibit.sh` polls `playerctl -a status` and holds a logind idle inhibitor (`systemd-inhibit --what=idle`) while any MPRIS player reports `Playing`, so `hypridle` no longer dims/locks/suspends during media. Single-instance via `flock`, 45s bounded TTL with renewal, signal-safe release; launched from `autostart.lua`.
+- **Manual Presentation Mode Tile**: SwayNC quick-action toggle (coffee glyph) that pins idle-inhibited on demand and combines with automatic MPRIS inhibition (`manual OR any_playing`); the watcher stays the sole inhibitor owner. Session-local state in `$XDG_RUNTIME_DIR`; toggling emits a decoupled toast (`core/swaync/config.json`, `core/swaync/scripts/pilot-control.sh`).
+- **Microphone Mute Tile**: SwayNC toggle for the default input source, distinct from speaker mute. `hyprland/scripts/mic.sh` gains `mute`/`unmute`/`status` (idempotent; read-only status with explicit failure when `wpctl`/source is unavailable) while the hardware `XF86AudioMicMute` toggle is preserved.
+- **Focused Regression Tests**: `tests/test-media-idle-inhibit.sh` (auto/manual/combined/lock, 20 cases) and `tests/test-mic-toggle.sh` (mock `wpctl`), plus buttons-grid order/toggle assertions in `tests/test-ui-regressions.py`; wired into `tests/run-local-ci.sh` (steps 8b/8c).
+
+### Changed
+- **SwayNC Buttons-Grid Order**: Reordered the control-center tiles into a task-grouped layout — Wi-Fi, Bluetooth, Wi-Fi hotspot, mute, mic, presentation, night-light, mirror display, game mode, clipboard, file manager, screenshot (`core/swaync/config.json`).
+
+---
+
 ## [v4.6.0] - 2026-12-07
 
 ### Added

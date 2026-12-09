@@ -3,7 +3,7 @@
 This is a fully declarative, hardware-agnostic ricing project for Arch Linux and Hyprland, heavily inspired by the Titanfall aesthetic. It has evolved into a stable, multi-host framework with dynamic display scaling, international layout support, and a dynamic wallpaper effects engine.
 
 ## 🔗 Repository Notice
-This is the **Stable Release** version (v4.6.0). It features a completely modular architecture where your personal settings are kept private and machine-specific.
+This is the **Stable Release** version (v4.7.0). It features a completely modular architecture where your personal settings are kept private and machine-specific.
 
 > [!IMPORTANT]
 > **OPERATOR NOTICE**: Keybinds and configurations are heavily at the user's discretion and require personal research. Use this project at your own risk and pace. Enjoy the flight! — **He3rmit**
@@ -80,13 +80,13 @@ dotfiles/
 
 ---
 
-## 🚀 Latest Updates (v4.6.0)
+## 🚀 Latest Updates (v4.7.0)
 
-- **Rofi Clipboard Pinning**: Pin frequently-used clips with `Alt+S`; pinned entries float to the top and stay in sync on delete/wipe.
-- **SDDM Wallpaper Switcher**: `pilot-control sddm --wallpaper <path>` swaps the login background (image or video), auto-prunes the previous override, and preserves shipped defaults.
-- **SwayNC Audio Mute Tile**: One-tap default-sink mute from the control-center grid.
-- **Satty Screenshot Focus**: The annotator opens pinned/stay-focused, and fullscreen windows are dropped first so it surfaces immediately.
-- **Installer Hardening**: Modules now surface their real output/errors (no more swallowed `gum spin`), and the stow step clears a stale `waybar/style.css` conflict.
+- **Automatic Media Presentation Mode**: Idle is inhibited automatically while any MPRIS player reports `Playing`, so the screen no longer dims/locks/suspends during media (`hyprland/scripts/media-idle-inhibit.sh`).
+- **Manual Presentation Mode Tile**: A SwayNC toggle (coffee glyph) to pin idle-inhibited on demand, combined with automatic media detection.
+- **Microphone Mute Tile**: One-tap default-input mute from the control-center grid, synced with the hardware mic-mute key.
+- **SwayNC Grid Reorder**: Tiles regrouped for flow — connectivity, audio, presentation, display, game mode, and utilities.
+- **Regression Coverage**: New media-inhibitor and mic-toggle suites plus buttons-grid order assertions in local CI.
 
 > [!TIP]
 > For full historical changes dating back to v1.1.0, see **[CHANGELOG.md](CHANGELOG.md)** or browse **[GitHub Releases](https://github.com/He3rmit/hyprland-dotfiles/releases)**.
