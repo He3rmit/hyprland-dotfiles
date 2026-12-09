@@ -151,6 +151,35 @@ class ConfigAndWallpaperTests(unittest.TestCase):
         pres = by_label[""]
         self.assertEqual(pres["command"], "~/.config/swaync/scripts/pilot-control.sh presentation-mode")
 
+    def test_swaync_buttons_grid_order_and_mic_toggle(self):
+        config_path = REPO_ROOT / "core/swaync/config.json"
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        actions = config["widget-config"]["buttons-grid"]["actions"]
+        commands = [action.get("command", "") for action in actions]
+        expected_order = [
+            "~/.config/swaync/scripts/pilot-control.sh wifi",
+            "~/.config/swaync/scripts/pilot-control.sh bluetooth",
+            "wihotspot-gui",
+            "~/.config/swaync/scripts/pilot-control.sh mute",
+            "~/.config/swaync/scripts/pilot-control.sh mic-mute",
+            "~/.config/swaync/scripts/pilot-control.sh presentation-mode",
+            "~/.config/swaync/scripts/pilot-control.sh sunset",
+            "~/.config/hypr/scripts/mirror-hotplug.sh",
+            "~/.config/swaync/scripts/pilot-control.sh gamemode",
+            "~/.config/hypr/scripts/cliphist-rofi.sh",
+            "thunar",
+            "~/.config/hypr/scripts/screenshot-swappy.sh",
+        ]
+        self.assertEqual(commands, expected_order)
+
+        mic = next(a for a in actions if a.get("command", "") == "~/.config/swaync/scripts/pilot-control.sh mic-mute")
+        self.assertEqual(mic.get("type"), "toggle")
+        self.assertEqual(mic["command"], "~/.config/swaync/scripts/pilot-control.sh mic-mute")
+        self.assertEqual(
+            mic["update-command"],
+            "~/.config/swaync/scripts/pilot-control.sh mic-mute-status",
+        )
+
     def _write_stub(self, directory, name, content):
         stub = directory / name
         stub.write_text(content, encoding="utf-8")

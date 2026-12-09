@@ -158,4 +158,18 @@ case "$1" in
         # Reports the MANUAL override only (not combined MPRIS state).
         [ -f "$PRESENTATION_STATE_FILE" ] && echo true || echo false
         ;;
+    mic-mute)
+        # mic.sh owns microphone changes (notification + hardware mute LED).
+        # SWAYNC_TOGGLE_STATE=true => muted, false => unmuted, else toggle.
+        if [[ "${SWAYNC_TOGGLE_STATE:-}" == "true" ]]; then
+            (nohup ~/.config/hypr/scripts/mic.sh mute </dev/null >/dev/null 2>&1 &)
+        elif [[ "${SWAYNC_TOGGLE_STATE:-}" == "false" ]]; then
+            (nohup ~/.config/hypr/scripts/mic.sh unmute </dev/null >/dev/null 2>&1 &)
+        else
+            (nohup ~/.config/hypr/scripts/mic.sh toggle </dev/null >/dev/null 2>&1 &)
+        fi
+        ;;
+    mic-mute-status)
+        ~/.config/hypr/scripts/mic.sh status
+        ;;
 esac

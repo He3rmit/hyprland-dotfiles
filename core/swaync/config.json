@@ -57,10 +57,22 @@
           "command": "wihotspot-gui"
         },
         {
-          "label": "󰊖",
+          "label": "󰝟",
           "type": "toggle",
-          "command": "~/.config/swaync/scripts/pilot-control.sh gamemode",
-          "update-command": "~/.config/swaync/scripts/pilot-control.sh gamemode-status"
+          "command": "~/.config/swaync/scripts/pilot-control.sh mute",
+          "update-command": "~/.config/swaync/scripts/pilot-control.sh mute-status"
+        },
+        {
+          "label": "󰍬",
+          "type": "toggle",
+          "command": "~/.config/swaync/scripts/pilot-control.sh mic-mute",
+          "update-command": "~/.config/swaync/scripts/pilot-control.sh mic-mute-status"
+        },
+        {
+          "label": "",
+          "type": "toggle",
+          "command": "~/.config/swaync/scripts/pilot-control.sh presentation-mode",
+          "update-command": "~/.config/swaync/scripts/pilot-control.sh presentation-mode-status"
         },
         {
           "label": "󰌵",
@@ -69,32 +81,26 @@
           "update-command": "~/.config/swaync/scripts/pilot-control.sh sunset-status"
         },
         {
-          "label": "󰄄",
-          "command": "~/.config/hypr/scripts/screenshot-swappy.sh"
-        },
-        {
           "label": "󰍺",
           "command": "~/.config/hypr/scripts/mirror-hotplug.sh"
         },
         {
-          "label": "󰉋",
-          "command": "thunar"
+          "label": "󰊖",
+          "type": "toggle",
+          "command": "~/.config/swaync/scripts/pilot-control.sh gamemode",
+          "update-command": "~/.config/swaync/scripts/pilot-control.sh gamemode-status"
         },
         {
           "label": "󰅇",
           "command": "~/.config/hypr/scripts/cliphist-rofi.sh"
         },
         {
-          "label": "󰝟",
-          "type": "toggle",
-          "command": "~/.config/swaync/scripts/pilot-control.sh mute",
-          "update-command": "~/.config/swaync/scripts/pilot-control.sh mute-status"
+          "label": "󰉋",
+          "command": "thunar"
         },
         {
-          "label": "",
-          "type": "toggle",
-          "command": "~/.config/swaync/scripts/pilot-control.sh presentation-mode",
-          "update-command": "~/.config/swaync/scripts/pilot-control.sh presentation-mode-status"
+          "label": "󰄄",
+          "command": "~/.config/hypr/scripts/screenshot-swappy.sh"
         }
       ]
     },

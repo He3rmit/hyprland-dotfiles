@@ -76,6 +76,9 @@ fi
 # --- 8b. MEDIA IDLE-INHIBIT WATCHER TESTS ---
 "$ROOT_DIR/tests/test-media-idle-inhibit.sh"
 
+# --- 8c. MIC TOGGLE TESTS ---
+"$ROOT_DIR/tests/test-mic-toggle.sh"
+
 # --- 9. PERMISSIONS CHECK ---
 echo "▶ Checking Executable Bits on Scripts..."
 perm_fail=0
