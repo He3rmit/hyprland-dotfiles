@@ -89,6 +89,12 @@
           "type": "toggle",
           "command": "~/.config/swaync/scripts/pilot-control.sh mute",
           "update-command": "~/.config/swaync/scripts/pilot-control.sh mute-status"
+        },
+        {
+          "label": "☕",
+          "type": "toggle",
+          "command": "~/.config/swaync/scripts/pilot-control.sh presentation-mode",
+          "update-command": "~/.config/swaync/scripts/pilot-control.sh presentation-mode-status"
         }
       ]
     },

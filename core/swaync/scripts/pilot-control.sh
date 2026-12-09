@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 
+# Session-local manual Presentation Mode state (XDG_RUNTIME_DIR; never repo/~/.config).
+# Presence of the file == manual mode enabled; it disappears at session end.
+PRESENTATION_STATE_FILE="${PRESENTATION_STATE_FILE:-${XDG_RUNTIME_DIR:-/tmp}/hypr-presentation-mode.${UID:-0}.state}"
+
 case "$1" in
     wifi)
         if [[ "${SWAYNC_TOGGLE_STATE:-}" == "true" ]]; then
@@ -129,5 +133,22 @@ case "$1" in
         ;;
     mute-status)
         ~/.config/swaync/scripts/volume.sh mute-status
+        ;;
+    presentation-mode)
+        # Manual override only; the media watcher (sole inhibitor owner) reads
+        # this session-local flag and combines it with MPRIS playback.
+        if [[ "${SWAYNC_TOGGLE_STATE:-}" == "true" ]]; then
+            mkdir -p "$(dirname "$PRESENTATION_STATE_FILE")" && : > "$PRESENTATION_STATE_FILE"
+        elif [[ "${SWAYNC_TOGGLE_STATE:-}" == "false" ]]; then
+            rm -f "$PRESENTATION_STATE_FILE"
+        elif [ -f "$PRESENTATION_STATE_FILE" ]; then
+            rm -f "$PRESENTATION_STATE_FILE"
+        else
+            mkdir -p "$(dirname "$PRESENTATION_STATE_FILE")" && : > "$PRESENTATION_STATE_FILE"
+        fi
+        ;;
+    presentation-mode-status)
+        # Reports the MANUAL override only (not combined MPRIS state).
+        [ -f "$PRESENTATION_STATE_FILE" ] && echo true || echo false
         ;;
 esac
