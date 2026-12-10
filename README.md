@@ -3,7 +3,7 @@
 This is a fully declarative, hardware-agnostic ricing project for Arch Linux and Hyprland, heavily inspired by the Titanfall aesthetic. It has evolved into a stable, multi-host framework with dynamic display scaling, international layout support, and a dynamic wallpaper effects engine.
 
 ## 🔗 Repository Notice
-This is the **Stable Release** version (v4.7.0). It features a completely modular architecture where your personal settings are kept private and machine-specific.
+This is the **Stable Release** version (v4.8.0). It features a completely modular architecture where your personal settings are kept private and machine-specific.
 
 > [!IMPORTANT]
 > **OPERATOR NOTICE**: Keybinds and configurations are heavily at the user's discretion and require personal research. Use this project at your own risk and pace. Enjoy the flight! — **He3rmit**
@@ -80,13 +80,13 @@ dotfiles/
 
 ---
 
-## 🚀 Latest Updates (v4.7.0)
+## 🚀 Latest Updates (v4.8.0)
 
-- **Automatic Media Presentation Mode**: Idle is inhibited automatically while any MPRIS player reports `Playing`, so the screen no longer dims/locks/suspends during media (`hyprland/scripts/media-idle-inhibit.sh`).
-- **Manual Presentation Mode Tile**: A SwayNC toggle (coffee glyph) to pin idle-inhibited on demand, combined with automatic media detection.
-- **Microphone Mute Tile**: One-tap default-input mute from the control-center grid, synced with the hardware mic-mute key.
-- **SwayNC Grid Reorder**: Tiles regrouped for flow — connectivity, audio, presentation, display, game mode, and utilities.
-- **Regression Coverage**: New media-inhibitor and mic-toggle suites plus buttons-grid order assertions in local CI.
+- **Tiered Installer**: `00-dependencies.sh` now installs a lean `CORE_PACKAGES` set and offers opinionated extras (Thunar plugins, tray apps, Qt Wayland, theming) behind an opt-in `gum confirm`. Genuinely-transitive packages (`xdg-desktop-portal`, `pipewire`, `gtk3`, `ffmpeg`) are no longer pinned explicitly.
+- **Safer Runtime References**: `nm-applet` autostart is guarded, the Waybar peripheral click uses the built-in `rofi-bluetooth.sh`, and `starship`/`fastfetch` are optional-guarded. `linux-wifi-hotspot` stays CORE so the hotspot tile keeps working.
+- **Aligned Uninstall**: tier-aware removal that never strips CORE tools (terminal, file manager, thumbnailer).
+- **Clean-Base Validation**: a new offline pacman closure test plus a KVM/QEMU install harness (`tests/`) prove the tiering installs correctly on a fresh Arch base.
+- **Automation Hooks**: `DOTFILES_INSTALL_OPTIONAL` and `DOTFILES_AUR_HELPER` env overrides for non-interactive/CI installs.
 
 > [!TIP]
 > For full historical changes dating back to v1.1.0, see **[CHANGELOG.md](CHANGELOG.md)** or browse **[GitHub Releases](https://github.com/He3rmit/hyprland-dotfiles/releases)**.

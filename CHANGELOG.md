@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_No unreleased changes yet._
+
+---
+
+## [v4.8.0] - 2026-12-10
+
 ### Added
 - **Offline clean-base closure test** (`tests/test-pacman-closure.sh`, wired into `tests/run-local-ci.sh`): resolves `CORE_PACKAGES` against an empty local pacman DB using the host's sync databases — no network, no install — to prove the pruned packages (`xdg-desktop-portal`, `pipewire`, `gtk3`, `ffmpeg`) are pulled transitively and the kept-explicit ones (`wireplumber`, `bluez`) resolve. Skips cleanly on non-Arch runners / missing DBs. Includes a self-check that verifies the guard rejects a re-added pruned package (so the assertion can't silently go inert).
 - **Non-interactive optional-tier override**: `00-dependencies.sh` honors `DOTFILES_INSTALL_OPTIONAL=yes|no` for automation/CI (unset keeps the interactive `gum confirm`, non-TTY still defaults to skip). Likewise `bootstrap_aur_helper` honors `DOTFILES_AUR_HELPER=yay|paru` and is now TTY-aware (no interactive `gum choose` when stdin isn't a terminal).
