@@ -1,4 +1,4 @@
-# 🚀 Titanfall Pilot HUD — Operator Manual (v4.8.0)
+# 🚀 Titanfall Pilot HUD — Operator Manual (v4.8.1)
 
 > *"A modular, portable, and universal desktop environment."*
 

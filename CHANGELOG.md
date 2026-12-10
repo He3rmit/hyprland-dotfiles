@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_No unreleased changes yet._
+
+---
+
+## [v4.8.1] - 2026-12-10
+
 ### Fixed
 - Gate the installer's GTK theme default: `Orchis-Dark` (from the optional `orchis-theme` package) is only applied when that theme is actually installed; otherwise the system default is kept so GTK apps are never pointed at a missing theme.
 
