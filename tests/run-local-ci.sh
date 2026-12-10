@@ -79,6 +79,9 @@ fi
 # --- 8c. MIC TOGGLE TESTS ---
 "$ROOT_DIR/tests/test-mic-toggle.sh"
 
+# --- 8d. PACMAN CLOSURE (§F1 — clean-base dependency resolution, offline) ---
+"$ROOT_DIR/tests/test-pacman-closure.sh"
+
 # --- 9. PERMISSIONS CHECK ---
 echo "▶ Checking Executable Bits on Scripts..."
 perm_fail=0

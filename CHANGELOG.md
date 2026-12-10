@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Offline clean-base closure test** (`tests/test-pacman-closure.sh`, wired into `tests/run-local-ci.sh`): resolves `CORE_PACKAGES` against an empty local pacman DB using the host's sync databases — no network, no install — to prove the pruned packages (`xdg-desktop-portal`, `pipewire`, `gtk3`, `ffmpeg`) are pulled transitively and the kept-explicit ones (`wireplumber`, `bluez`) resolve. Skips cleanly on non-Arch runners / missing DBs. Includes a self-check that verifies the guard rejects a re-added pruned package (so the assertion can't silently go inert).
+- **Non-interactive optional-tier override**: `00-dependencies.sh` honors `DOTFILES_INSTALL_OPTIONAL=yes|no` for automation/CI (unset keeps the interactive `gum confirm`, non-TTY still defaults to skip). Likewise `bootstrap_aur_helper` honors `DOTFILES_AUR_HELPER=yay|paru` and is now TTY-aware (no interactive `gum choose` when stdin isn't a terminal).
+- **§F2 VM harness** (`tests/vm-f2-provision.sh`): host-side KVM/QEMU script that provisions a clean Arch cloud VM, runs module `00-dependencies.sh` for the optional tier (`no`/`yes`/`both`), and verifies the resulting package state — the automatable core of §F2. An optional `--twice` pass re-runs the module to prove idempotency on an already-populated system.
+
+### Changed
+- **Installer Package Tiering**: `installer/modules/00-dependencies.sh` now splits a lean `CORE_PACKAGES` set from opt-in `OPTIONAL_PACKAGES` (Thunar plugins, tray apps, Qt Wayland, themes/extras) gated behind a `gum confirm` prompt. Pruned genuinely-transitive packages (`xdg-desktop-portal`, `pipewire`, `gtk3`, `ffmpeg`) while keeping `wireplumber`, `bluez`, and `ttf-nerd-fonts-symbols` explicit (verified via pacman as *not* pulled transitively). `installer/uninstall.sh` aligned to the new tiers.
+- **Optional runtime references hardened**: `nm-applet` autostart is guarded with `command -v`; the waybar peripheral click now launches `rofi-bluetooth.sh` instead of `blueman-manager`; `starship` and `fastfetch` are guarded in `.zshrc`. `linux-wifi-hotspot` stays CORE so the pinned SwayNC hotspot tile keeps working.
+
+### Fixed
+- Clipboard file-edit action now resolves an *installed* editor (`nvim`/`vim`/`micro`/`nano`/`vi`) and reports a clear error if none exists, instead of assuming the optional `nano` package.
+- `installer/uninstall.sh` tiers reconciled with the installer: `kitty`/`thunar`/`ffmpegthumbnailer` (CORE) are no longer removed by "Uninstall Extra Apps", and the KDE Plasma filter now protects only shared Qt/Wayland/file packages rather than dropping the terminal.
+
+---
+
 ## [v4.7.0] - 2026-12-09
 
 ### Added

@@ -48,3 +48,6 @@ titanfall-media-pack.tar.gz
 .ai/handoffs/*.md
 !.ai/handoffs/_template.md
 
+# --- VM §F2 harness scratch (tests/vm-f2-provision.sh) ---
+.vm-f2/
+

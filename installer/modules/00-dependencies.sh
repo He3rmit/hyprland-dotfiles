@@ -15,33 +15,31 @@ CORE_PACKAGES=(
     # --- CORE INSTALLER DEPS ---
     "stow"
     "less" # for yay diff build
+    "unzip"
+    "wget"
+    "curl"
+    "xdg-utils"
 
     # --- HYPRLAND SYSTEM DEPS ---
+    # xdg-desktop-portal is pulled by -hyprland/-gtk; gtk3 by waybar/portal-gtk;
+    # pipewire by pipewire-pulse. Installed transitively, not explicit.
     "hyprland"
-    "xdg-desktop-portal"
     "xdg-desktop-portal-hyprland"
     "xdg-desktop-portal-gtk"  # Essential for file pickers & settings
-    "qt5-wayland"
-    "qt6-wayland"
-    "nwg-look"
-    "nss-mdns"                # Required for local hostname resolution (.local)
-    
+
     # --- GUI COMPONENTS ---
     "waybar"
     "swaync"
     "rofi"
     "kitty"
-    "thunar"
-    "thunar-archive-plugin"
-    "thunar-volman"
-    "tumbler"                 # Thunar thumbnails
-    "gvfs"                    # File manager trash & mount support
-    "file-roller"             # Archives (zip/unzip from GUI)
+    "thunar"                  # Wired to the SwayNC file-manager tile (󰉋)
+    "mpv"                     # Video wallpaper playback (pulls ffmpeg)
     "ffmpegthumbnailer"       # Rofi video thumbnails
-    "mpv"                     # Video wallpaper playback
-    "ffmpeg"                  # General multimedia support
-    "nano"                    # Universal lightweight terminal text editor
-    
+    "libnotify"
+    "imagemagick"             # Required by cliphist-rofi for image previews
+    "imv"                     # Required by cliphist-rofi for floating image previews
+    "wtype"                   # Required by cliphist-rofi for active-window paste
+
     # --- HYPRLAND DAEMONS & SYSTEM UTILS ---
     "hypridle"
     "hyprlock"
@@ -50,24 +48,22 @@ CORE_PACKAGES=(
     "wlogout"
     "wl-clipboard"
     "cliphist"
-    "libnotify"
     "xorg-xhost"
     "xdg-user-dirs"
-    "imagemagick"             # Required by cliphist-rofi for image previews
-    "imv"                     # Required by cliphist-rofi for instant floating image previews
-    "wtype"                   # Required by cliphist-rofi for active-window paste
+    "jq"
+
+    # --- THEMING ENGINE ---
     "python-pywal"            # Global Theming Engine (Extracts wallpaper colors)
     "xorg-xrdb"               # Required by Pywal (even on Wayland)
     "python-requests"         # Required for Media Hub (Hydra)
     "python-gobject"          # Required for Media Hub (Hydra) GTK
-    "gtk3"                    # Required for Media Hub GTK
 
     # --- SHELL ---
     "zsh"
     "zsh-autosuggestions"
     "zsh-syntax-highlighting"
     "zsh-history-substring-search"
-    
+
     # --- SCREENSHOT, RECORDING & WALLPAPER ---
     "grim"
     "slurp"
@@ -75,43 +71,32 @@ CORE_PACKAGES=(
     "wf-recorder"
     "swaybg"
     "mpvpaper"
-    "jq"
-    
+
     # --- HARDWARE CONTROL ---
     "upower"
     "brightnessctl"
     "power-profiles-daemon"
     "playerctl"
     "networkmanager"
-    "network-manager-applet"
-    "nm-connection-editor"
-    # --- CORE UTILITIES ---
-    "unzip"
-    "wget"
-    "curl"
-    "xdg-utils"
-    
+    "linux-wifi-hotspot"     # wihotspot-gui (SwayNC hotspot tile)
+    "nss-mdns"                # .local mDNS resolution (kept: not transitive)
+
     # --- AUDIO & BLUETOOTH ---
-    "wireplumber"
-    "pipewire"
-    "pipewire-pulse"
-    "pavucontrol"
-    "linux-wifi-hotspot"
-    "bluez"                   # Bluetooth Engine
+    # wireplumber + bluez are NOT pulled transitively (pipewire-pulse only pulls
+    # the pipewire-session-manager virtual; bluez-utils does not depend on bluez).
+    "pipewire-pulse"          # pulls pipewire
+    "wireplumber"             # provides pipewire-session-manager
+    "bluez"                   # Bluetooth daemon (keep: not pulled by bluez-utils)
     "bluez-utils"             # Bluetooth CLI (bluetoothctl)
-    "blueman"
     "alsa-utils"
-    
+
     # --- THEME & FONTS ---
     "ttf-sharetech-mono-nerd"
     "ttf-jetbrains-mono-nerd"
-    "ttf-nerd-fonts-symbols"
+    "ttf-nerd-fonts-symbols"  # Keep: NOT pulled by the -nerd fonts (Depends: None)
     "ttf-orbitron"
     "noto-fonts-emoji"
     "papirus-icon-theme"
-    "orchis-theme"
-    "starship"
-    "fastfetch"
 )
 
 # Fallback packages only needed if we are NOT running alongside KDE Plasma
@@ -122,6 +107,30 @@ STANDALONE_PACKAGES=(
     "qt5-graphicaleffects"   # Required for SDDM themes visuals
     "qt5-quickcontrols2"     # Required for SDDM theme inputs
     "qt5-svg"                # Required for icon rendering in themes
+)
+
+# Opt-in desktop apps, tray apps, Qt Wayland and theming extras.
+# These are covered by Rofi/SwayNC hubs, or are preference-level; skipped by default.
+OPTIONAL_PACKAGES=(
+    # Thunar extras
+    "thunar-archive-plugin"
+    "thunar-volman"
+    "tumbler"                 # Thunar thumbnails
+    "gvfs"                    # File manager trash & mount support
+    "file-roller"             # Archives (zip/unzip from GUI)
+    # Redundant GUI/tray apps (Rofi + SwayNC hubs cover these)
+    "network-manager-applet"
+    "nm-connection-editor"
+    "blueman"
+    "pavucontrol"
+    # Theming & extras
+    "orchis-theme"
+    "nwg-look"
+    "qt5-wayland"
+    "qt6-wayland"
+    "starship"
+    "fastfetch"
+    "nano"
 )
 
 # Function to check and install
@@ -139,6 +148,29 @@ print_step "Installing Core Packages..."
 for pkg in "${CORE_PACKAGES[@]}"; do
     install_pkg "$pkg"
 done
+
+# --- OPTIONAL DESKTOP APPS (opt-in) ---
+print_step "Optional Desktop Apps & Theming Extras"
+# Non-interactive override for automation/CI: DOTFILES_INSTALL_OPTIONAL=yes|no.
+# Unset => ask via gum (TTY only; a non-TTY defaults to skip for safety).
+_optional_choice="skip"
+case "${DOTFILES_INSTALL_OPTIONAL:-ask}" in
+    yes|true|1) _optional_choice="install" ;;
+    no|false|0) _optional_choice="skip" ;;
+    *)
+        if command -v gum >/dev/null 2>&1 && [ -t 0 ] && gum confirm "Install optional desktop apps & theming extras (Thunar plugins, tray apps, Qt Wayland, themes)?"; then
+            _optional_choice="install"
+        fi
+        ;;
+esac
+if [ "$_optional_choice" = "install" ]; then
+    for pkg in "${OPTIONAL_PACKAGES[@]}"; do
+        install_pkg "$pkg"
+    done
+    print_success "Optional desktop apps installed."
+else
+    print_warning "Skipped optional desktop apps (lean core install)."
+fi
 
 # --- GPU HARDWARE TRINITY (Acceleration Essentials) ---
 HAS_MULTILIB=false

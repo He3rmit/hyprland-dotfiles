@@ -54,7 +54,7 @@ gum style --foreground 244 \
     "  Clean Wireplumber        — Remove audio config overrides" \
     "  Clean SDDM Theme         — Remove cinematic login override" \
     "  Uninstall Core Rice      — Remove WM (Hyprland), bars, and rice tools" \
-    "  Uninstall Extra Apps     — Remove Kitty, Alacritty, Thunar, File-Roller, etc." \
+    "  Uninstall Extra Apps     — Remove Kitty, Thunar, File-Roller, etc." \
     "  Uninstall Gum Engine     — Purge the UI tool itself after sign-off" \
     "  FULL PURGE               — Everything (Except system-critical items)"
 echo ""
@@ -194,17 +194,23 @@ if [[ "$MODULES" == *"Clean SDDM Theme"* ]] || [ "$FULL_EJECT" = true ]; then
 fi
 
 # ── 9. UNINSTALL PACKAGES ────────────────────────────────────────────────────
+# Core rice components (removed by "Uninstall Core Rice"). Must mirror CORE_PACKAGES
+# in 00-dependencies.sh: kitty (terminal), thunar (SwayNC file tile), and
+# ffmpegthumbnailer (previews) are CORE, so they live here, not in EXTRA_APPS.
 REMOVABLE_CORE=(
-    "hyprland" "xdg-desktop-portal-hyprland" "hypridle" "hyprlock" "hyprpicker" "hyprsunset" 
-    "waybar" "swaync" "rofi" "wlogout" "wl-clipboard" "cliphist" "wtype" "grim" "slurp" "swappy" "satty" 
-    "swaybg" "mpvpaper" "python-pywal" "xorg-xrdb" "nwg-look" "starship" "fastfetch"
+    "hyprland" "xdg-desktop-portal-hyprland" "hypridle" "hyprlock" "hyprpicker" "hyprsunset"
+    "waybar" "swaync" "rofi" "kitty" "wlogout" "wl-clipboard" "cliphist" "wtype" "grim" "slurp" "satty"
+    "swaybg" "mpvpaper" "python-pywal" "xorg-xrdb" "thunar" "ffmpegthumbnailer"
     "qt5-graphicaleffects" "qt5-quickcontrols2" "qt5-svg" "nss-mdns" "ttf-orbitron" "papirus-icon-theme"
-    "python-requests" "python-gobject" "gtk3" "imv"
+    "python-requests" "python-gobject" "imv" "linux-wifi-hotspot"
 )
 
+# Opt-in extras (removed by "Uninstall Extra Apps"). Must mirror OPTIONAL_PACKAGES
+# in 00-dependencies.sh (Thunar plugins, tray apps, Qt Wayland, themes/extras).
 EXTRA_APPS=(
-    "kitty" "thunar" "thunar-archive-plugin" "thunar-volman" "tumbler" "gvfs" "file-roller"
-    "ffmpegthumbnailer"
+    "thunar-archive-plugin" "thunar-volman" "tumbler" "gvfs" "file-roller"
+    "network-manager-applet" "nm-connection-editor" "blueman" "pavucontrol"
+    "orchis-theme" "nwg-look" "qt5-wayland" "qt6-wayland" "starship" "fastfetch" "nano"
 )
 
 if [[ "$MODULES" == *"Uninstall Core Rice"* ]] || [ "$FULL_EJECT" = true ]; then
@@ -219,11 +225,15 @@ fi
 
 if [[ "$MODULES" == *"Uninstall Extra Apps"* ]] || [ "$FULL_EJECT" = true ]; then
     print_step ">> Analyzing Extra Apps for removal..."
+    TARGET_EXTRAS=("${EXTRA_APPS[@]}")
     if pacman -Qi "plasma-desktop" &>/dev/null; then
-        print_warning "KDE Plasma detected. Protecting shared apps (Thunar, File-Roller, etc.)."
-        TARGET_EXTRAS=("kitty" "alacritty")
-    else
-        TARGET_EXTRAS=("${EXTRA_APPS[@]}")
+        print_warning "KDE Plasma detected. Protecting shared Qt/Wayland and file-manager packages."
+        PROTECTED_EXTRAS=("qt5-wayland" "qt6-wayland" "gvfs" "file-roller")
+        FILTERED_EXTRAS=()
+        for pkg in "${TARGET_EXTRAS[@]}"; do
+            [[ " ${PROTECTED_EXTRAS[*]} " == *" $pkg "* ]] || FILTERED_EXTRAS+=("$pkg")
+        done
+        TARGET_EXTRAS=("${FILTERED_EXTRAS[@]}")
     fi
 
     for pkg in "${TARGET_EXTRAS[@]}"; do
