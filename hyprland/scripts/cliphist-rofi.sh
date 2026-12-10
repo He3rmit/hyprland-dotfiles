@@ -447,9 +447,22 @@ case $exit_code in
             target_path="$clean_head"
         fi
 
-        PREFERRED_EDITOR="${CLIPBOARD_EDITOR:-${VISUAL:-${EDITOR:-nvim}}}"
-        if [ ! -x "$(which "$PREFERRED_EDITOR" 2>/dev/null)" ]; then
-            which vim >/dev/null 2>&1 && PREFERRED_EDITOR="vim" || PREFERRED_EDITOR="nano"
+        # Resolve an editor that is actually installed. Prefer the caller's
+        # choice, then fall back through common editors. Never hardcode an
+        # optional package (e.g. nano); report a clear error if none exist.
+        PREFERRED_EDITOR="${CLIPBOARD_EDITOR:-${VISUAL:-${EDITOR:-}}}"
+        if [ -z "$PREFERRED_EDITOR" ] || ! command -v "$PREFERRED_EDITOR" >/dev/null 2>&1; then
+            PREFERRED_EDITOR=""
+            for _ed in nvim vim micro nano vi; do
+                if command -v "$_ed" >/dev/null 2>&1; then
+                    PREFERRED_EDITOR="$_ed"
+                    break
+                fi
+            done
+        fi
+        if [ -z "$PREFERRED_EDITOR" ]; then
+            notify_pilot "Editor Unavailable" "No terminal editor found — install nvim, vim, or nano."
+            exit 1
         fi
 
         if [ -n "$target_path" ] && [ -e "$target_path" ]; then

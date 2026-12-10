@@ -3,7 +3,8 @@
 
 # 1. 🚀 Starship Prompt (The HUD)
 # This loads your starship.toml from ~/.config/starship.toml
-eval "$(starship init zsh)"
+# Guarded: starship is an optional install; skip cleanly if absent.
+(( $+commands[starship] )) && eval "$(starship init zsh)"
 
 # 2. ⚡ Plugins (The "Fish Behavior")
 # These give you the grey ghost-text and red/green command highlighting.
@@ -62,4 +63,5 @@ alias logout="hyprctl dispatch 'hl.dsp.exit()' 2>/dev/null || hyprctl dispatch e
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
 
 # 9. 🖼️ Fetch on Terminal Open (Interactive terminal window only)
-[[ -o interactive && -t 1 ]] && fastfetch
+# Guarded: fastfetch is an optional install; ignore when absent.
+[[ -o interactive && -t 1 ]] && (( $+commands[fastfetch] )) && fastfetch

@@ -128,7 +128,7 @@
         "interval": 20,
         "return-type": "json",
         "format": "{}",
-        "on-click": "blueman-manager"
+        "on-click": "$HOME/.config/hypr/scripts/rofi-bluetooth.sh"
     },
     "custom/notification": {
         "tooltip": false,

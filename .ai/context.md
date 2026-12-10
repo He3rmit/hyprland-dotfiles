@@ -10,12 +10,11 @@
 
 - Languages: Hyprland Lua, Bash (installer), Python (Hydra).
 - Deploy: `./installer/install.sh`
-- Test environment: `./installer/test-env.sh`
 
 ## Key Paths
 
-- Main Config: `hyprland.lua`
-- Keybinds: `user-keybinds.lua`
+- Main Config: `hyprland/hyprland.lua`
+- Keybinds: `hyprland/modules/keybinds.lua`, `hosts/<profile>/user-keybinds.lua`
 - Installer: `installer/install.sh`
 - UI Components: `core/waybar/`, `core/swaync/`, `core/rofi/`
 

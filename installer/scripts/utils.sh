@@ -88,7 +88,12 @@ bootstrap_aur_helper() {
     sudo pacman -S --noconfirm --needed git base-devel
 
     local helper="yay"
-    if command -v gum &> /dev/null; then
+    if [ -n "${DOTFILES_AUR_HELPER:-}" ]; then
+        case "$DOTFILES_AUR_HELPER" in
+            yay|paru) helper="$DOTFILES_AUR_HELPER" ;;
+            *) print_warning "Invalid DOTFILES_AUR_HELPER='$DOTFILES_AUR_HELPER'; defaulting to yay." ;;
+        esac
+    elif command -v gum &> /dev/null && [ -t 0 ]; then
         print_step "Select an AUR helper to install:"
         helper=$(gum choose "yay" "paru")
     else
