@@ -68,4 +68,12 @@ case "$out" in *"package-install check complete"*) fail "dry-run falsely printed
 # 4. Derived optional tier is sourced from the installer (not a stale list).
 grep -q 'OPTIONAL_PACKAGES' "$SCRIPT" || fail "harness no longer derives OPTIONAL_PACKAGES from source"
 
+# 5. A normal run must NOT claim a pre-existing, non-empty, unowned work dir
+#    (no marker written), and --clean then refuses it; unrelated data survives.
+mkdir -p "$TMP/foreign"; printf 'keep me\n' > "$TMP/foreign/important.txt"
+env HOME="$FAKEHOME" "$BASH_BIN" "$SCRIPT" --optional no --work-dir "$TMP/foreign" >/dev/null 2>&1 && fail "run must refuse a pre-existing non-empty unowned work dir"
+[ -e "$TMP/foreign/.harness-owner" ] && fail "run wrongly stamped a marker on a foreign work dir"
+run_clean "$TMP/foreign" >/dev/null 2>&1 && fail "--clean must refuse the foreign dir after a refused run"
+[ -e "$TMP/foreign/important.txt" ] || fail "foreign important.txt was deleted"
+
 echo "  🎉 All vm-f2 harness safety tests passed."

@@ -144,6 +144,17 @@ if [ "$CLEAN" = 1 ]; then
     exit 0
 fi
 
+# --- validate the work dir BEFORE creating/marking anything -------------------
+# Never claim (stamp a marker on) a pre-existing, non-empty dir we do not own.
+# Accept only: a new/empty dir, a harness-owned dir (.harness-owner), or the
+# default <repo>/.vm-f2. This runs before qemu is required, so --clean can never
+# later delete unrelated data that a run merely happened to sit next to.
+work_r="$(realpath -m -- "$WORK_DIR")"
+default_work_r="$(realpath -m -- "$REPO_ROOT")/.vm-f2"
+if [ -d "$work_r" ] && [ ! -f "$work_r/.harness-owner" ] && [ "$work_r" != "$default_work_r" ] && [ -n "$(ls -A -- "$work_r" 2>/dev/null || true)" ]; then
+    die "refusing to use a pre-existing, non-empty, unowned work dir: $work_r (use an empty dir, a harness-owned dir, or the default repo-root .vm-f2)"
+fi
+
 # --- host prerequisites (relaxed under --dry-run: it only prints a plan) ------
 need() {
     command -v "$1" >/dev/null 2>&1 && return 0

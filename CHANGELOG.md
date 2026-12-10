@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- **VM §F2 harness hardening** (`tests/vm-f2-provision.sh`): `--clean` now validates its target (refuses `/`, HOME, the repo root, ancestors, and any dir that is not harness-owned — a `.harness-owner` marker or the repo-root `.vm-f2`); `--dry-run` is truly read-only (creates nothing, no completion wording); the optional tier is derived from the installer (asserts every declared optional package, present on `yes` / absent on `no`); cloud-image checksum is fail-closed; and the tool is clearly labeled package-only (no graphical claim). Added `tests/test-vm-f2-harness.sh`, wired into `tests/run-local-ci.sh` (step 8e).
+- **VM §F2 harness hardening** (`tests/vm-f2-provision.sh`): `--clean` now validates its target (refuses `/`, HOME, the repo root, ancestors, and any dir that is not harness-owned — a `.harness-owner` marker or the repo-root `.vm-f2`); a normal run also refuses to use (and never marks) a pre-existing, non-empty, unowned work dir; `--dry-run` is truly read-only (creates nothing, no completion wording); the optional tier is derived from the installer (asserts every declared optional package, present on `yes` / absent on `no`); cloud-image checksum is fail-closed; and the tool is clearly labeled package-only (no graphical claim). Added `tests/test-vm-f2-harness.sh`, wired into `tests/run-local-ci.sh` (step 8e).
 
 ---
 
