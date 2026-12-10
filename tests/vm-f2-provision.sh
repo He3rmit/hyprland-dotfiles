@@ -130,8 +130,8 @@ if [ "$CLEAN" = 1 ]; then
     [ "$target" = "$repo_r" ] && die "--clean refuses to remove the repository root ($target)"
     case "$repo_r/" in "$target"/*) die "--clean refuses '$target': it is a parent of the repository" ;; esac
     case "$home_r/" in "$target"/*) die "--clean refuses '$target': it is a parent of HOME" ;; esac
-    if [ -e "$target" ] && [ "$(basename -- "$target")" != ".vm-f2" ] && [ ! -f "$target/.harness-owner" ]; then
-        die "--clean refuses '$target': not a harness scratch dir (need basename .vm-f2 or a .harness-owner marker)"
+    if [ -e "$target" ] && [ ! -f "$target/.harness-owner" ] && [ "$target" != "$repo_r/.vm-f2" ]; then
+        die "--clean refuses '$target': not a harness-owned scratch dir (need a .harness-owner marker, or be the repo-root .vm-f2)"
     fi
     if [ ! -e "$target" ]; then
         info "Nothing to clean at $target"

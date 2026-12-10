@@ -39,13 +39,21 @@ run_clean "$TMP"       >/dev/null 2>&1 && fail "--clean must refuse a parent of 
 mkdir -p "$TMP/notowned"
 run_clean "$TMP/notowned" >/dev/null 2>&1 && fail "--clean must refuse a non-harness directory"
 
-# 2. --clean succeeds on harness-owned scratch (marker) and on a .vm-f2 dir.
+# 2. --clean removes harness-owned scratch: a marker-owned dir, and the
+#    documented default <repo>/.vm-f2 (allowed even without a marker for legacy).
 mkdir -p "$TMP/owned"; : > "$TMP/owned/.harness-owner"
 run_clean "$TMP/owned" >/dev/null 2>&1 || fail "--clean should remove a marker-owned dir"
 [ -e "$TMP/owned" ] && fail "--clean did not remove the marker-owned dir"
-mkdir -p "$TMP/x/.vm-f2"
-run_clean "$TMP/x/.vm-f2" >/dev/null 2>&1 || fail "--clean should remove a .vm-f2 dir"
-[ -e "$TMP/x/.vm-f2" ] && fail "--clean did not remove the .vm-f2 dir"
+
+mkdir -p "$FAKE/.vm-f2"
+run_clean "$FAKE/.vm-f2" >/dev/null 2>&1 || fail "--clean should remove the repo-root .vm-f2 dir"
+[ -e "$FAKE/.vm-f2" ] && fail "--clean did not remove the repo-root .vm-f2 dir"
+
+# 2b. --clean must REFUSE an external .vm-f2 that is neither marker-owned nor
+#     the repo-root default (the previously-reported destructive gap).
+mkdir -p "$TMP/victim/.vm-f2"; : > "$TMP/victim/.vm-f2/important.txt"
+run_clean "$TMP/victim/.vm-f2" >/dev/null 2>&1 && fail "--clean must refuse an external unowned .vm-f2 dir"
+[ -e "$TMP/victim/.vm-f2/important.txt" ] || fail "external unowned .vm-f2 was modified"
 
 # 3. --dry-run is read-only and does not claim completion.
 WD="$TMP/dry-work"; CD="$TMP/dry-cache"
