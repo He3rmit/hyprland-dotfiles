@@ -201,31 +201,37 @@ run_one() {
     local console="$RUN_DIR/console.log" report="$WORK_DIR/report-$mode.log"
     mkdir -p "$RUN_DIR"
 
-    # audio + video devices
+    # audio + video devices (quote args containing commas so ShellCheck's
+    # SC2054 doesn't mistake an in-argument comma for an array separator)
     local -a audio_args=() video_args=()
     case "$AUDIO_BACKEND" in
-        pipewire) audio_args=(-audiodev pipewire,id=snd0) ;;
-        pa)       audio_args=(-audiodev pa,id=snd0) ;;
-        alsa)     audio_args=(-audiodev alsa,id=snd0) ;;
+        pipewire) audio_args=(-audiodev "pipewire,id=snd0") ;;
+        pa)       audio_args=(-audiodev "pa,id=snd0") ;;
+        alsa)     audio_args=(-audiodev "alsa,id=snd0") ;;
         none)     audio_args=() ;;
     esac
-    if [ "$AUDIO_BACKEND" != none ]; then audio_args+=(-device intel-hda -device hda-duplex,audiodev=snd0); fi
-    if [ "$DISPLAY_MODE" = none ]; then video_args=(-display none -device virtio-gpu-pci)
-    else video_args=(-display "$DISPLAY_MODE",gl=on -device virtio-gpu-gl-pci); fi
+    if [ "$AUDIO_BACKEND" != none ]; then
+        audio_args+=(-device intel-hda -device "hda-duplex,audiodev=snd0")
+    fi
+    if [ "$DISPLAY_MODE" = none ]; then
+        video_args=(-display none -device virtio-gpu-pci)
+    else
+        video_args=(-display "${DISPLAY_MODE},gl=on" -device virtio-gpu-gl-pci)
+    fi
 
     local -a qemu=(
         qemu-system-x86_64
-        -enable-kvm -machine q35,accel=kvm -cpu host
+        -enable-kvm -machine "q35,accel=kvm" -cpu host
         -m "$MEM" -smp "$CPUS"
-        -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE"
-        -drive if=pflash,format=raw,file="$vars"
-        -drive file="$disk",if=virtio,format=qcow2
-        -drive file="$seed",if=virtio,format=raw,readonly=on
+        -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
+        -drive "if=pflash,format=raw,file=$vars"
+        -drive "file=$disk,if=virtio,format=qcow2"
+        -drive "file=$seed,if=virtio,format=raw,readonly=on"
         -serial "file:$RUN_DIR/serial.log"
         "${video_args[@]}"
         "${audio_args[@]}"
-        -netdev user,id=net0,hostfwd=tcp:127.0.0.1:"$SSH_PORT"-:22
-        -device virtio-net-pci,netdev=net0
+        -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:${SSH_PORT}-:22"
+        -device "virtio-net-pci,netdev=net0"
         -name "dotfiles-f2-$mode"
     )
 
