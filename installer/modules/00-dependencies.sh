@@ -214,15 +214,21 @@ fi
 print_step ">> Rebuilding font cache..."
 fc-cache -fv > /dev/null 2>&1
 
-# Apply Orchis-Dark and Papirus as the global GTK defaults
-print_step ">> Applying Orchis-Dark and Papirus icon theme as defaults..."
-gsettings set org.gnome.desktop.interface gtk-theme 'Orchis-Dark' 2>/dev/null || true
+# Apply GTK defaults. Papirus icons are CORE; Orchis-Dark is opt-in, so only
+# select it when actually installed (never point GTK at a missing theme).
+print_step ">> Applying GTK theme & icon defaults..."
+if [ -d /usr/share/themes/Orchis-Dark ] || pacman -Qq orchis-theme >/dev/null 2>&1; then
+    gsettings set org.gnome.desktop.interface gtk-theme 'Orchis-Dark' 2>/dev/null || true
+    [ -f "$HOME/.config/gtk-3.0/settings.ini" ] && sed -i 's/^gtk-theme-name=.*/gtk-theme-name=Orchis-Dark/' "$HOME/.config/gtk-3.0/settings.ini"
+    [ -f "$HOME/.config/gtk-4.0/settings.ini" ] && sed -i 's/^gtk-theme-name=.*/gtk-theme-name=Orchis-Dark/' "$HOME/.config/gtk-4.0/settings.ini"
+    gtk_theme_banner="Orchis-Dark"
+else
+    gtk_theme_banner="system default (Orchis-Dark not installed)"
+fi
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
 gsettings set org.gnome.desktop.interface icon-theme 'Papirus' 2>/dev/null || true
-[ -f "$HOME/.config/gtk-3.0/settings.ini" ] && sed -i 's/^gtk-theme-name=.*/gtk-theme-name=Orchis-Dark/' "$HOME/.config/gtk-3.0/settings.ini"
 [ -f "$HOME/.config/gtk-3.0/settings.ini" ] && sed -i 's/^gtk-icon-theme-name=.*/gtk-icon-theme-name=Papirus/' "$HOME/.config/gtk-3.0/settings.ini"
-[ -f "$HOME/.config/gtk-4.0/settings.ini" ] && sed -i 's/^gtk-theme-name=.*/gtk-theme-name=Orchis-Dark/' "$HOME/.config/gtk-4.0/settings.ini"
 [ -f "$HOME/.config/gtk-4.0/settings.ini" ] && sed -i 's/^gtk-icon-theme-name=.*/gtk-icon-theme-name=Papirus/' "$HOME/.config/gtk-4.0/settings.ini"
-print_success "GTK theme set to Orchis-Dark and icon theme set to Papirus."
+print_success "GTK theme: $gtk_theme_banner; icon theme: Papirus."
 
 print_success "Dependencies nominal. System is ready for deployment."
