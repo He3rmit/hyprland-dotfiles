@@ -9,7 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_No unreleased changes yet._
+### Changed
+- **VM §F2 harness hardening** (`tests/vm-f2-provision.sh`): `--clean` now validates its target (refuses `/`, HOME, the repo root, ancestors, and non-harness dirs); `--dry-run` is truly read-only (creates nothing, no completion wording); the optional tier is derived from the installer (asserts every declared optional package, present on `yes` / absent on `no`); cloud-image checksum is fail-closed; and the tool is clearly labeled package-only (no graphical claim). Added `tests/test-vm-f2-harness.sh`, wired into `tests/run-local-ci.sh` (step 8e).
 
 ---
 

@@ -6,9 +6,9 @@
 # installer module 00 (00-dependencies.sh — the part TASK-012 changed) with the
 # optional tier ON and/or OFF, and verifies the resulting package state.
 #
-# This exercises the automatable core of §F2 (clean-base install + package
-# tiers). The GRAPHICAL part (Hyprland login, Waybar/SwayNC render, audio,
-# Bluetooth) still needs a human in the VM window — use `--display gtk --keep`.
+# This exercises the automatable core of §F2 (clean-base package install +
+# tiers) ONLY — it does NOT deploy dotfiles or configure a graphical session,
+# so graphical/audio/Bluetooth must be validated on real hardware instead.
 #
 # MUST RUN ON THE HOST: needs /dev/kvm, network (downloads the Arch cloud image),
 # qemu, cloud-init tooling. It is NOT runnable inside the agent sandbox.
@@ -23,9 +23,9 @@
 #   --cpus N          guest vCPUs (default: 4)
 #   --disk-size SIZE  overlay disk size (default: 30G)
 #   --ssh-port PORT   host->guest SSH forward (default: 2222)
-#   --display MODE    none | gtk | sdl | vnc   (default: none; use gtk+--keep for GUI)
+#   --display MODE    none | gtk | sdl | vnc   (default: none; gtk = attach a console window)
 #   --audio BACKEND   pipewire | pa | alsa | none   (default: pipewire)
-#   --keep            leave the VM running on success (for manual GUI checks)
+#   --keep            leave the VM running on success (package-only; no GUI session)
 #   --twice           re-run module 00 a second time to prove idempotency
 #                     ("distro already has it" — second pass should skip, not fail)
 #   --clean           wipe --work-dir first, then exit
@@ -60,12 +60,34 @@ GUEST_USER="tester"
 
 # CORE packages that must be present after module 00
 CORE_EXPECT=(hyprland waybar swaync rofi kitty thunar linux-wifi-hotspot pipewire wireplumber bluez gtk3 ffmpeg)
-# Optional-only packages whose presence must match the requested tier
-OPTIONAL_EXPECT=(thunar-archive-plugin network-manager-applet blueman pavucontrol starship fastfetch nwg-look)
+# Optional tier expectations are derived from the installer source (see below).
 
 die()  { echo "❌ $*" >&2; exit 1; }
-info() { echo "▶ $*"; }
-okay() { echo "  ✅ $*"; }
+info() { echo "▶ $*"    ; }
+okay() { echo "  ✅ $*" ; }
+
+# Derive the optional tier from the installer source (single source of truth),
+# so this harness can never drift from the declared OPTIONAL_PACKAGES list.
+DEPS_FILE="$REPO_ROOT/installer/modules/00-dependencies.sh"
+parse_pkg_array() {
+    local file="$1" name="$2"
+    awk -v name="$name" '
+        index($0, name "=(") == 1 { inarr = 1; next }
+        inarr && /^\)/ { inarr = 0 }
+        inarr {
+            line = $0; sub(/#.*/, "", line)
+            while (match(line, /"[^"]+"/)) {
+                print substr(line, RSTART + 1, RLENGTH - 2)
+                line = substr(line, RSTART + RLENGTH)
+            }
+        }
+    ' "$file"
+}
+OPTIONAL_EXPECT=()
+while IFS= read -r _p; do
+    if [ -n "$_p" ]; then OPTIONAL_EXPECT+=("$_p"); fi
+done < <(parse_pkg_array "$DEPS_FILE" OPTIONAL_PACKAGES)
+[ "${#OPTIONAL_EXPECT[@]}" -gt 0 ] || die "could not parse OPTIONAL_PACKAGES from $DEPS_FILE"
 
 # Global QEMU lifecycle so a failure/exit never leaks a VM unless --keep.
 QEMU_PID=""
@@ -98,26 +120,50 @@ done
 case "$OPTIONAL" in no|yes|both) ;; *) die "--optional must be no|yes|both";; esac
 case "$DISPLAY_MODE" in none|gtk|sdl|vnc) ;; *) die "--display must be none|gtk|sdl|vnc";; esac
 
+# --- --clean: constrained, harness-owned scratch only -------------------------
 if [ "$CLEAN" = 1 ]; then
-    info "Cleaning $WORK_DIR"
-    [ "$DRY" = 1 ] && { echo "rm -rf $WORK_DIR"; exit 0; }
-    rm -rf "$WORK_DIR"
+    target="$(realpath -m -- "$WORK_DIR")"
+    home_r="$(realpath -m -- "$HOME")"
+    repo_r="$(realpath -m -- "$REPO_ROOT")"
+    [ "$target" = "/" ]      && die "--clean refuses to remove '/'"
+    [ "$target" = "$home_r" ] && die "--clean refuses to remove HOME ($target)"
+    [ "$target" = "$repo_r" ] && die "--clean refuses to remove the repository root ($target)"
+    case "$repo_r/" in "$target"/*) die "--clean refuses '$target': it is a parent of the repository" ;; esac
+    case "$home_r/" in "$target"/*) die "--clean refuses '$target': it is a parent of HOME" ;; esac
+    if [ -e "$target" ] && [ "$(basename -- "$target")" != ".vm-f2" ] && [ ! -f "$target/.harness-owner" ]; then
+        die "--clean refuses '$target': not a harness scratch dir (need basename .vm-f2 or a .harness-owner marker)"
+    fi
+    if [ ! -e "$target" ]; then
+        info "Nothing to clean at $target"
+        exit 0
+    fi
+    info "Cleaning harness scratch: $target"
+    [ "$DRY" = 1 ] && { echo "rm -rf $target"; exit 0; }
+    rm -rf -- "$target"
+    okay "Removed $target"
     exit 0
 fi
 
-# --- host prerequisites -------------------------------------------------------
-need() { command -v "$1" >/dev/null 2>&1 || die "missing '$1' — install it first (e.g. sudo pacman -S $2)"; }
+# --- host prerequisites (relaxed under --dry-run: it only prints a plan) ------
+need() {
+    command -v "$1" >/dev/null 2>&1 && return 0
+    if [ "$DRY" = 1 ]; then info "[dry-run] would require '$1'"; return 0; fi
+    die "missing '$1' — install it first (e.g. sudo pacman -S $2)"
+}
 need qemu-system-x86_64 "qemu-full"
 need qemu-img "qemu-img"
 need ssh "openssh"
 need ssh-keygen "openssh"
 need curl "curl"
-[ -e /dev/kvm ] || die "/dev/kvm not present — enable KVM (AMD-V/SVM) and add yourself to the 'kvm' group"
+if [ ! -e /dev/kvm ]; then
+    if [ "$DRY" = 1 ]; then info "[dry-run] /dev/kvm not present (required for a real run)"; else die "/dev/kvm not present — enable KVM (AMD-V/SVM) and add yourself to the 'kvm' group"; fi
+fi
 
 SEED_TOOL=""
 if command -v cloud-localds >/dev/null 2>&1; then SEED_TOOL="cloud-localds"
 elif command -v genisoimage >/dev/null 2>&1; then SEED_TOOL="genisoimage"
 elif command -v xorriso >/dev/null 2>&1; then SEED_TOOL="xorriso"
+elif [ "$DRY" = 1 ]; then SEED_TOOL="cloud-localds"
 else die "need cloud-localds (cloud-utils) or genisoimage or xorriso for the cloud-init seed"; fi
 
 # --- OVMF (UEFI) firmware -----------------------------------------------------
@@ -128,22 +174,45 @@ done
 for v in /usr/share/edk2/x64/OVMF_VARS.4m.fd /usr/share/edk2-ovmf/x64/OVMF_VARS.fd /usr/share/OVMF/OVMF_VARS.fd; do
     [ -f "$v" ] && { OVMF_VARS_SYS="$v"; break; }
 done
-[ -n "$OVMF_CODE" ] && [ -n "$OVMF_VARS_SYS" ] || die "OVMF firmware not found — install 'edk2-ovmf'"
+if [ -z "$OVMF_CODE" ] || [ -z "$OVMF_VARS_SYS" ]; then
+    if [ "$DRY" = 1 ]; then
+        info "[dry-run] OVMF firmware not found (required for a real run)"
+        OVMF_CODE="${OVMF_CODE:-/usr/share/edk2/x64/OVMF_CODE.4m.fd}"
+        OVMF_VARS_SYS="${OVMF_VARS_SYS:-/usr/share/edk2/x64/OVMF_VARS.4m.fd}"
+    else
+        die "OVMF firmware not found — install 'edk2-ovmf'"
+    fi
+fi
 
-mkdir -p "$WORK_DIR" "$CACHE_DIR"
-
-# --- cloud image (downloaded once, sha256-verified) ---------------------------
+# --- cloud image (downloaded once; integrity is REQUIRED) ----------------------
+# Never create work/cache dirs or download anything under --dry-run.
 BASE_IMG="$CACHE_DIR/Arch-Linux-x86_64-cloudimg.qcow2"
+if [ "$DRY" != 1 ]; then
+    mkdir -p "$WORK_DIR" "$CACHE_DIR"
+    : > "$WORK_DIR/.harness-owner"
+fi
 if [ ! -f "$BASE_IMG" ]; then
     info "Downloading Arch cloud image (~400MB) to $BASE_IMG"
-    if [ "$DRY" = 1 ]; then echo "curl -fL $IMAGE_URL -o $BASE_IMG"; else
-        curl -fL "$IMAGE_URL" -o "$BASE_IMG.part"
-        if curl -fsL "$IMAGE_SHA_URL" -o "$BASE_IMG.sha256" 2>/dev/null; then
-            ( cd "$CACHE_DIR" && sed 's/ .*//' "$BASE_IMG.sha256" > .expected.sha )
-            echo "$(cat "$CACHE_DIR/.expected.sha")  $BASE_IMG.part" | sha256sum -c - || die "cloud image checksum mismatch"
-            rm -f "$CACHE_DIR/.expected.sha" "$BASE_IMG.sha256"
+    if [ "$DRY" = 1 ]; then
+        echo "curl -fL $IMAGE_URL -o $BASE_IMG"
+        echo "curl -fL $IMAGE_SHA_URL -o $BASE_IMG.sha256   # checksum is REQUIRED (fail-closed)"
+    else
+        if ! curl -fL "$IMAGE_URL" -o "$BASE_IMG.part"; then
+            rm -f "$BASE_IMG.part"; die "cloud image download failed"
         fi
+        if ! curl -fsL "$IMAGE_SHA_URL" -o "$BASE_IMG.sha256"; then
+            rm -f "$BASE_IMG.part" "$BASE_IMG.sha256"
+            die "could not fetch cloud image checksum — refusing to use an unverified image"
+        fi
+        expected="$(awk 'NR==1{print $1}' "$BASE_IMG.sha256")"
+        actual="$(sha256sum "$BASE_IMG.part" | awk '{print $1}')"
+        if [ -z "$expected" ] || [ -z "$actual" ] || [ "$expected" != "$actual" ]; then
+            rm -f "$BASE_IMG.part" "$BASE_IMG.sha256"
+            die "cloud image checksum missing/malformed/mismatched — refusing to use it"
+        fi
+        rm -f "$BASE_IMG.sha256"
         mv "$BASE_IMG.part" "$BASE_IMG"
+        okay "cloud image downloaded and checksum-verified"
     fi
 fi
 
@@ -199,7 +268,7 @@ run_one() {
     local disk="$RUN_DIR/disk.qcow2" seed="$RUN_DIR/seed.iso" vars="$RUN_DIR/OVMF_VARS.fd"
     local userdata="$RUN_DIR/user-data" metadata="$RUN_DIR/meta-data"
     local console="$RUN_DIR/console.log" report="$WORK_DIR/report-$mode.log"
-    mkdir -p "$RUN_DIR"
+    [ "$DRY" = 1 ] || mkdir -p "$RUN_DIR"
 
     # audio + video devices (quote args containing commas so ShellCheck's
     # SC2054 doesn't mistake an in-argument comma for an array separator)
@@ -337,9 +406,15 @@ case "$OPTIONAL" in
     both) run_one no; run_one yes ;;
 esac
 
+if [ "$DRY" = 1 ]; then
+    echo ""
+    echo "🧪 DRY-RUN only: printed the plan above. No directories were created and NO VM/test was run."
+    exit 0
+fi
+
 echo ""
-okay "§F2 automated core complete."
-echo "  Note: this validated clean-base install + package tiers only."
-echo "  For the graphical/audio/Bluetooth sign-off, re-run with:"
-echo "    $0 --optional no --display gtk --keep"
-echo "  then log into Hyprland in the VM window and run the §F2 checklist."
+okay "§F2 automated package-install check complete (requested tier(s))."
+echo "  Scope: clean-base PACKAGE INSTALL + tier presence ONLY."
+echo "  This harness does NOT deploy dotfiles or configure a graphical session, so it"
+echo "  cannot validate Hyprland/Waybar/SwayNC/audio/Bluetooth. Validate those on real"
+echo "  hardware using the §F2 checklist (.ai/tasks/archive/TASK-013-F2-checklist.md)."

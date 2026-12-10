@@ -82,6 +82,9 @@ fi
 # --- 8d. PACMAN CLOSURE (§F1 — clean-base dependency resolution, offline) ---
 "$ROOT_DIR/tests/test-pacman-closure.sh"
 
+# --- 8e. VM §F2 HARNESS SAFETY TESTS (--clean / --dry-run) ---
+"$ROOT_DIR/tests/test-vm-f2-harness.sh"
+
 # --- 9. PERMISSIONS CHECK ---
 echo "▶ Checking Executable Bits on Scripts..."
 perm_fail=0
