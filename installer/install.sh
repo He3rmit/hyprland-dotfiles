@@ -10,10 +10,13 @@ export INSTALLER_DIR DOTFILES_DIR
 
 source "$INSTALLER_DIR/scripts/utils.sh"
 
-# ── 0b. FIRST-TIMER WAYBAR SETUP ───────────────────────────────────────────────
-# Prompt (interactive only) for the initial Waybar layout & screen edge, then
-# persist the choice into the host profile. Non-TTY / automated runs keep the
-# sane 2-Topbar-Detailed + top defaults and never block.
+--# ── 0b. FIRST-TIMER WAYBAR SETUP ───────────────────────────────────────────────
+# Prompt (interactive only) for the initial Waybar layout, screen edge, and style,
+# then persist the choices into the host profile. When stdin is not a TTY this
+# helper is a no-op (its guard returns immediately), so it never blocks. Note: the
+# full installer itself is interactive-only (see the top-level guard below);
+# automated deployments run installer/modules/*.sh directly, which keep the
+# 2-Topbar-Detailed + top defaults.
 configure_waybar() {
     local conf="$1"
     local force="${2:-false}"
