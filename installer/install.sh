@@ -109,6 +109,16 @@ configure_waybar() {
     print_success "Waybar configured: $layout_choice @ $pos_choice, $style_choice style."
 }
 
+# ── 0. INTERACTIVE-ONLY GUARD ──────────────────────────────────────────────────
+# The full installer is a guided TUI. For automated / non-interactive runs, invoke
+# the module scripts directly (installer/modules/*.sh), which are TTY-safe. Fail fast
+# instead of hanging on a gum prompt when stdin is not a terminal.
+if [[ ! -t 0 ]]; then
+    print_error "installer/install.sh is interactive-only. Run it from a terminal,"
+    print_error "or run installer/modules/*.sh directly for automated deployments."
+    exit 1
+fi
+
 # ── 0. ENSURE GUM ──────────────────────────────────────────────────────────────
 if ! command -v gum &> /dev/null; then
     echo "Installing 'gum' for Deployment UI..."

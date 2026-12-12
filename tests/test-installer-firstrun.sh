@@ -50,4 +50,14 @@ grep -qF 'WAYBAR_POSITION=' "$INSTALL_SH" || fail "Waybar position is not persis
 grep -qF 'WAYBAR_STYLE='    "$INSTALL_SH" || fail "Waybar style is not persisted"
 echo "  ✅ Waybar layout/position/style are persisted to the profile."
 
+# 6. The full installer must fail fast (never hang) when stdin is not a TTY
+set +e
+noninteractive_out=$(bash "$INSTALL_SH" </dev/null 2>&1)
+noninteractive_rc=$?
+set -e
+[[ "$noninteractive_rc" -ne 0 ]] || fail "install.sh should refuse a non-TTY run, but it exited 0"
+printf '%s' "$noninteractive_out" | grep -qF 'interactive-only' \
+    || fail "non-TTY install.sh did not print a clear interactive-only message"
+echo "  ✅ Non-TTY full-installer run fails fast with a clear message."
+
 echo "  🎉 Installer first-run tests passed."
