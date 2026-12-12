@@ -85,6 +85,9 @@ fi
 # --- 8e. VM §F2 HARNESS SAFETY TESTS (--clean / --dry-run) ---
 "$ROOT_DIR/tests/test-vm-f2-harness.sh"
 
+# --- 8f. INSTALLER FIRST-RUN TESTS (TASK-016) ---
+"$ROOT_DIR/tests/test-installer-firstrun.sh"
+
 # --- 9. PERMISSIONS CHECK ---
 echo "▶ Checking Executable Bits on Scripts..."
 perm_fail=0
@@ -135,5 +138,5 @@ echo "  ✅ Passed: No secret files tracked."
 
 echo ""
 echo "========================================================"
-echo "  🎉 ALL 13 LOCAL CI CHECKS PASSED SUCCESSFULLY!"
+echo "  🎉 ALL 14 LOCAL CI CHECKS PASSED SUCCESSFULLY!"
 echo "========================================================"

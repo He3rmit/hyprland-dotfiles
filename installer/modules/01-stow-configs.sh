@@ -335,8 +335,29 @@ DEFAULT_WALL="$DOTFILES_DIR/core/wallpapers/library/Jack-Cooper-BT-7274.jpg"
 
 if [[ ! -f "$HOME/.cache/wal/colors.lua" ]] && command -v wal &>/dev/null; then
     print_step ">> Bootstrapping Pywal color scheme..."
-    if [[ -f "$DEFAULT_WALL" ]]; then
-        wal -q -n -i "$DEFAULT_WALL"
+
+    # First-timer friendly initial wallpaper selection (interactive only).
+    # Non-TTY / automated runs silently keep the default wallpaper.
+    SELECTED_WALL="$DEFAULT_WALL"
+    if [[ -t 0 ]] && command -v gum >/dev/null 2>&1; then
+        WALL_LIB="$DOTFILES_DIR/core/wallpapers/library"
+        wall_names=()
+        [[ -f "$DEFAULT_WALL" ]] && wall_names+=("$(basename "$DEFAULT_WALL")")
+        while IFS= read -r wp; do
+            [[ -n "$wp" ]] && wall_names+=("$wp")
+        done < <(find "$WALL_LIB" -maxdepth 1 -type f \
+            \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+            ! -name "$(basename "$DEFAULT_WALL")" -printf '%f\n' 2>/dev/null | sort)
+        if (( ${#wall_names[@]} > 0 )); then
+            chosen_wall=$(printf '%s\n' "${wall_names[@]}" | gum choose --header "Initial wallpaper (first = default)")
+            if [[ -n "$chosen_wall" && -f "$WALL_LIB/$chosen_wall" ]]; then
+                SELECTED_WALL="$WALL_LIB/$chosen_wall"
+            fi
+        fi
+    fi
+
+    if [[ -f "$SELECTED_WALL" ]]; then
+        wal -q -n -i "$SELECTED_WALL"
         # Copy the generated Hyprland color variables
         if [[ -f "$HOME/.cache/wal/colors.lua" ]]; then
             cp "$HOME/.cache/wal/colors.lua" "$HOME/.config/hypr/modules/colors.lua"
@@ -344,10 +365,10 @@ if [[ ! -f "$HOME/.cache/wal/colors.lua" ]] && command -v wal &>/dev/null; then
         
         # Save explicit wallpaper state using a universal path relative to HOME
         mkdir -p "$HOME/.config/wallpapers"
-        echo "$HOME/.config/wallpapers/library/$(basename "$DEFAULT_WALL")" > "$HOME/.config/wallpapers/.current_wallpaper"
+        echo "$HOME/.config/wallpapers/library/$(basename "$SELECTED_WALL")" > "$HOME/.config/wallpapers/.current_wallpaper"
         rm -f "$HOME/.config/wallpapers/.current_effect_image"
         
-        print_success "Pywal bootstrapped with default wallpaper."
+        print_success "Pywal bootstrapped with selected wallpaper."
     else
         print_warning "Default wallpaper not found. Pywal colors will be generated on first wallpaper selection."
     fi

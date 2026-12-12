@@ -10,6 +10,105 @@ export INSTALLER_DIR DOTFILES_DIR
 
 source "$INSTALLER_DIR/scripts/utils.sh"
 
+# ── 0b. FIRST-TIMER WAYBAR SETUP ───────────────────────────────────────────────
+# Prompt (interactive only) for the initial Waybar layout & screen edge, then
+# persist the choice into the host profile. Non-TTY / automated runs keep the
+# sane 2-Topbar-Detailed + top defaults and never block.
+configure_waybar() {
+    local conf="$1"
+    local force="${2:-false}"
+
+    # Only prompt in an interactive terminal with gum available.
+    if [[ ! -t 0 ]] || ! command -v gum >/dev/null 2>&1; then
+        return 0
+    fi
+
+    # Leave existing profiles that already chose a layout untouched unless forced.
+    if [[ "$force" != "true" && -n "${WAYBAR_LAYOUT:-}" ]]; then
+        return 0
+    fi
+
+    echo ""
+    gum style --foreground 214 --bold "Waybar Layout:"
+    local layout_choice
+    layout_choice=$(printf '%s\n' \
+        "2-Topbar-Detailed" \
+        "1-Sidebar-Compact" \
+        "3-Topbar-Minimal" \
+        "4-Bottom-Dock" \
+        "5-Sidebar-Minimal" | gum choose)
+    layout_choice=${layout_choice:-2-Topbar-Detailed}
+
+    # Derive a sensible default screen edge from the chosen layout.
+    local default_pos="top"
+    case "$layout_choice" in
+        1-Sidebar-Compact|5-Sidebar-Minimal) default_pos="left" ;;
+        4-Bottom-Dock) default_pos="bottom" ;;
+    esac
+
+    echo ""
+    gum style --foreground 214 --bold "Waybar Position:"
+    local pos_items=("$default_pos")
+    local p
+    for p in top bottom left right; do
+        [[ "$p" != "$default_pos" ]] && pos_items+=("$p")
+    done
+    local pos_choice
+    pos_choice=$(printf '%s\n' "${pos_items[@]}" | gum choose)
+    pos_choice=${pos_choice:-$default_pos}
+
+    echo ""
+    gum style --foreground 214 --bold "Waybar Style:"
+    local style_labels=(
+        "Glass Pill — rounded translucent"
+        "Titan Glass — glassy edge bar"
+        "Flat Material — solid, minimal"
+        "Neon Border — cyan glow"
+        "Cyberpunk Glitch — blocky magenta/cyan"
+    )
+    local style_files=(
+        "5-Glass-Pill"
+        "1-Titan-Glass"
+        "2-Flat-Material"
+        "3-Neon-Border"
+        "4-Cyberpunk-Glitch"
+    )
+    local style_label
+    style_label=$(printf '%s\n' "${style_labels[@]}" | gum choose)
+    local style_choice="5-Glass-Pill"
+    local i
+    for i in "${!style_labels[@]}"; do
+        if [[ "${style_labels[$i]}" == "$style_label" ]]; then
+            style_choice="${style_files[$i]}"
+            break
+        fi
+    done
+
+    # Persist (value-only edit preserves inline comments from the template).
+    if grep -q '^WAYBAR_LAYOUT=' "$conf" 2>/dev/null; then
+        sed -i -E "s|^(WAYBAR_LAYOUT=)\"[^\"]*\"|\1\"$layout_choice\"|" "$conf"
+    else
+        printf 'WAYBAR_LAYOUT="%s"\n' "$layout_choice" >> "$conf"
+    fi
+    if grep -q '^WAYBAR_POSITION=' "$conf" 2>/dev/null; then
+        sed -i -E "s|^(WAYBAR_POSITION=)\"[^\"]*\"|\1\"$pos_choice\"|" "$conf"
+    else
+        printf 'WAYBAR_POSITION="%s"\n' "$pos_choice" >> "$conf"
+    fi
+    if grep -q '^WAYBAR_STYLE=' "$conf" 2>/dev/null; then
+        sed -i -E "s|^(WAYBAR_STYLE=)\"[^\"]*\"|\1\"$style_choice\"|" "$conf"
+    else
+        printf 'WAYBAR_STYLE="%s"\n' "$style_choice" >> "$conf"
+    fi
+
+    WAYBAR_LAYOUT="$layout_choice"
+    WAYBAR_POSITION="$pos_choice"
+    WAYBAR_STYLE="$style_choice"
+    export WAYBAR_LAYOUT WAYBAR_POSITION WAYBAR_STYLE
+
+    print_success "Waybar configured: $layout_choice @ $pos_choice, $style_choice style."
+}
+
 # ── 0. ENSURE GUM ──────────────────────────────────────────────────────────────
 if ! command -v gum &> /dev/null; then
     echo "Installing 'gum' for Deployment UI..."
@@ -122,6 +221,9 @@ if [[ "$SELECTION" == "+ Create New Profile" ]]; then
     fi
     
     print_success "Display Profile configured: $MONITOR_NAME at ${SCALE}x scaling."
+
+    # First-timer Waybar layout/position picker (persists into the new profile)
+    configure_waybar "$NEW_DIR/profile.conf" true
     
     print_success "Profile '$PROFILE_NAME' created from $PROFILE_TYPE template."
     gum style --foreground 214 "You can customize files in: hosts/$PROFILE_NAME/"
@@ -147,6 +249,9 @@ if [[ -f "$DOTFILES_DIR/hosts/$TARGET/profile.conf" ]]; then
     source "$DOTFILES_DIR/hosts/$TARGET/profile.conf"
     export HOST_TYPE HAS_BATTERY HAS_BACKLIGHT HAS_TOUCHPAD WAYBAR_LAYOUT WAYBAR_STYLE WAYBAR_POSITION KB_LAYOUT KB_VARIANT KB_OPTIONS MONITOR_NAME SCALE
 fi
+
+# First-timer Waybar layout/position (only prompts when not already configured)
+configure_waybar "$DOTFILES_DIR/hosts/$TARGET/profile.conf" false
 
 print_success "Target locked: $TARGET ($HOST_TYPE)"
 

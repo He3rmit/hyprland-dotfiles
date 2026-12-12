@@ -8,7 +8,7 @@ pcall(require, "touchpad")
 
 -- 1. Input: Hardware Quirks
 
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.config/hypr/scripts/mirror-hotplug.sh")) -- Display Projection Menu (Mirror / Extend)
+hl.bind(mainMod .. " + ALT + M", hl.dsp.exec_cmd("~/.config/hypr/scripts/mirror-hotplug.sh")) -- Display Projection Menu (Mirror / Extend)
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("~/.config/swaync/scripts/brightness.sh up"), { locked = true, repeating = true }) -- Screen Brightness Up
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("~/.config/swaync/scripts/brightness.sh down"), { locked = true, repeating = true }) -- Screen Brightness Down
 hl.bind("XF86PowerOff", hl.dsp.exec_cmd("wlogout")) -- Power Session Menu (Wlogout)

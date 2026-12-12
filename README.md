@@ -13,7 +13,7 @@ This is the **Stable Release** version (v4.8.1). It features a completely modula
 - **Decoupled Media Architecture**: Video wallpapers and SDDM cinematics are hosted via GitHub Releases and downloaded on demand via `fetch-media.sh`. Keeps the Git repository under ~75 MB for fast cloning.
 - **Hardware Auto-Alignment**: Dynamic backlight auto-detection for SwayNC (`amdgpu_bl*` vs `intel_backlight`) and automatic touchpad hardware identification.
 - **Hydra Media Hub**: Native GTK3 Python hub for searching and deploying animated GIFs (Giphy/Klipy), stickers, and emojis (`Super + Shift + E`).
-- **Command Palette**: Spotlight-style launcher (`Super + Space` / `Super + R`) for apps, in-line math, web search bangs, direct URLs, and `>` terminal execution.
+- **Command Palette**: Spotlight-style launcher (`Super + Space`) for apps, in-line math, web search bangs, direct URLs, and `>` terminal execution.
 - **Improved Waybar Switcher**: A logic-aware Waybar switcher featuring **Smart Layout Constraints** (prevents Sidebar/Topbar rendering failures) and **Symlink Protection**.
 - **Hardware Detection**: Intelligent installer that auto-detects NVIDIA/Intel/AMD hardware and deploys specific acceleration modules.
 - **Resolution-Agnostic Optics**: Leveraging the Host-Vault scaling protocol, the UI renders perfectly across 1080p, 1440p, 4K, and Ultrawide displays without code changes.

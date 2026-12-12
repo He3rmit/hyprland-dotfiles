@@ -5,7 +5,7 @@
   "height": 40,
   "margin": "10 5 10 10",
   "width": "auto",
-  "modules-left": ["hyprland/workspaces"],
+  "modules-left": ["hyprland/workspaces", "custom/windows", "custom/keybinds"],
   "modules-center": ["clock"],
   "modules-right": [
     "tray",

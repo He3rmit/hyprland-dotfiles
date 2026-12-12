@@ -72,7 +72,7 @@ window#waybar.bottom-dock {
     padding: 2px 8px;
 }
 
-#cpu, #memory, #network, #clock, #language, #custom-peripheral, #custom-power, #custom-notification, #workspaces, #tray, #hardware, #comms, #window {
+#cpu, #memory, #network, #clock, #language, #custom-peripheral, #custom-power, #custom-notification, #custom-windows, #custom-keybinds, #workspaces, #tray, #hardware, #comms, #window {
     background: transparent;
     border: 1px solid @color1;
     border-radius: 0px;
@@ -109,6 +109,8 @@ window#waybar.horizontal #language, window#waybar.top #language, window#waybar.b
 window#waybar.horizontal #custom-peripheral, window#waybar.top #custom-peripheral, window#waybar.bottom #custom-peripheral,
 window#waybar.horizontal #custom-power, window#waybar.top #custom-power, window#waybar.bottom #custom-power,
 window#waybar.horizontal #custom-notification, window#waybar.top #custom-notification, window#waybar.bottom #custom-notification,
+window#waybar.horizontal #custom-windows, window#waybar.top #custom-windows, window#waybar.bottom #custom-windows,
+window#waybar.horizontal #custom-keybinds, window#waybar.top #custom-keybinds, window#waybar.bottom #custom-keybinds,
 window#waybar.horizontal #workspaces, window#waybar.top #workspaces, window#waybar.bottom #workspaces,
 window#waybar.horizontal #tray, window#waybar.top #tray, window#waybar.bottom #tray,
 window#waybar.horizontal #hardware, window#waybar.top #hardware, window#waybar.bottom #hardware,
@@ -214,6 +216,11 @@ window#waybar.right #comms #custom-peripheral {
 #custom-power:hover {
     background: @color1;
     color: @color0;
+}
+
+#custom-windows:hover, #custom-keybinds:hover {
+    background: @color3;
+    color: @color1;
 }
 
 #custom-notification.notification {

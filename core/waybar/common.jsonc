@@ -1,6 +1,6 @@
 {
     "layer": "top",
-    "position": "left",
+    "position": "top",
     "margin": 0,
     "spacing": 4,
     // -------------------------------------------------------------------------
@@ -150,6 +150,19 @@
         "on-click": "swaync-client -t -sw",
         "on-click-right": "swaync-client -d -sw",
         "escape": true
+    },
+    // Dedicated clickable utility pills (persist even when no window is focused)
+    "custom/windows": {
+        "format": "󰍹",
+        "tooltip": true,
+        "tooltip-format": "Window Switcher (Super + Tab)",
+        "on-click": "~/.config/hypr/scripts/rofi-window.sh"
+    },
+    "custom/keybinds": {
+        "format": "󰌌",
+        "tooltip": true,
+        "tooltip-format": "Tactical Briefing (Super + Alt + /)",
+        "on-click": "~/.config/hypr/scripts/keybinds-hint.sh"
     },
     "custom/power": {
         "format": "⏻",

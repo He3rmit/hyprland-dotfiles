@@ -4,7 +4,7 @@
   "position": "top",
   "height": 50,
   "margin": "0 10 0 10",
-  "modules-left": ["hyprland/workspaces", "hyprland/window"],
+  "modules-left": ["hyprland/workspaces", "hyprland/window", "custom/windows", "custom/keybinds"],
   "modules-center": ["clock"],
   "modules-right": [
     "group/hardware",

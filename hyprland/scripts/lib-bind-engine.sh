@@ -267,11 +267,12 @@ add_or_update_bind() {
     local key_combo="$1"
     local category="$2"
     local hint="$3"
+    local raw_action="$4"
 
     if [[ -z "${BIND_VALUES[$key_combo]}" ]]; then
         BIND_KEYS+=("$key_combo")
     fi
-    BIND_VALUES["$key_combo"]="${category}${TAB}${hint}"
+    BIND_VALUES["$key_combo"]="${category}${TAB}${hint}${TAB}${raw_action}"
 }
 
 remove_bind() {
@@ -332,7 +333,22 @@ parse_bind_file() {
             fi
 
             local hint=$(clean_pseudocode "$action" "$comment")
-            add_or_update_bind "$key_combo" "$category" "$hint"
+
+            # Preserve the raw dispatcher (minus trailing Lua table options) so
+            # the briefing UI can execute the selected bind live. Derive it from
+            # the comment-stripped line to avoid capturing the trailing `) -- ...`
+            local code_part="${line%% -- *}"
+            code_part="${code_part%"${code_part##*[![:space:]]}"}"
+            local raw_action=""
+            local RE_ACTION='^hl\.bind\([^,]+, *(.*)\)$'
+            if [[ "$code_part" =~ $RE_ACTION ]]; then
+                raw_action="${BASH_REMATCH[1]}"
+            fi
+            if [[ "$raw_action" =~ ^(.*),[[:space:]]*\{.*\}[[:space:]]*$ ]]; then
+                raw_action="${BASH_REMATCH[1]}"
+            fi
+
+            add_or_update_bind "$key_combo" "$category" "$hint" "$raw_action"
         fi
     done < "$file"
 }
@@ -342,8 +358,10 @@ print_bind_list() {
         if [[ -n "${BIND_VALUES[$k]}" ]]; then
             local val="${BIND_VALUES[$k]}"
             local category="${val%%$TAB*}"
-            local hint="${val#*$TAB}"
-            printf "%s\t%s\t%s\n" "$category" "$k" "$hint"
+            local rest="${val#*$TAB}"
+            local hint="${rest%%$TAB*}"
+            local action="${rest#*$TAB}"
+            printf "%s\t%s\t%s\t%s\n" "$category" "$k" "$hint" "$action"
         fi
     done
 }

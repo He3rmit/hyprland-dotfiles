@@ -9,7 +9,6 @@
 -- ──────────────────────────────────────────────────────────────────────────────
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal)) -- Launch Terminal (Kitty)
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager)) -- Launch File Manager (Thunar)
-hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu)) -- Command Palette (Spotlight / Raycast)
 hl.bind(mainMod .. " + SPACE", hl.dsp.exec_cmd(menu)) -- Command Palette (Spotlight / Raycast)
 hl.bind(mainMod .. " + TAB", hl.dsp.exec_cmd("~/.config/hypr/scripts/rofi-window.sh")) -- Window Switcher (All Workspaces)
 hl.bind("ALT + TAB", hl.dsp.exec_cmd("~/.config/hypr/scripts/window-quick-flip.sh")) -- Instant Window Flip (A/B Toggle)
@@ -37,7 +36,6 @@ hl.bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd("~/.config/hypr/scripts/gamem
 -- ──────────────────────────────────────────────────────────────────────────────
 hl.bind("Print", hl.dsp.exec_cmd("grim - | wl-copy")) -- Full Screen Screenshot to Clipboard
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot-swappy.sh")) -- Region Screenshot & Annotate (Satty)
-hl.bind("CTRL + SHIFT + S", hl.dsp.exec_cmd("~/.config/hypr/scripts/screenshot-swappy.sh")) -- Region Screenshot & Annotate (Satty)
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("~/.config/hypr/scripts/recorder.sh")) -- Screen Recorder (Select Region)
 hl.bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd("~/.config/hypr/scripts/recorder.sh --fullscreen")) -- Screen Recorder (Fullscreen)
 
