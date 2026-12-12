@@ -11,8 +11,9 @@
         "all-outputs": true,
         "active-only": false,
         "on-click": "activate",
+        "tooltip": false,
         "show-special": true,
-        "special-visible-only": true,
+        "special-visible-only": false,
         "format": "{icon}",
         // Persistent 1-5; 6-10 appear dynamically when active
         "persistent-workspaces": {

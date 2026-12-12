@@ -285,6 +285,7 @@ if pgrep -x "rofi" > /dev/null; then
     exit 0
 fi
 
+while true; do
 selection=$(generate_list | rofi -dmenu \
     -theme "$THEME" \
     -p "󰅇" \
@@ -352,6 +353,7 @@ case $exit_code in
             paste_to_active_window
             notify_pilot "Buffer Updated" "Pasted into active window."
         fi
+        exit 0
         ;;
 
     12) # Alt+P — Preview / Open Media (First item)
@@ -410,6 +412,7 @@ case $exit_code in
                 notify_pilot "Text Preview" "${clean_head:0:300}"
             fi
         fi
+        exit 0
         ;;
 
     10) # Alt+Delete — Delete Entry (Deep Purge)
@@ -424,6 +427,7 @@ case $exit_code in
             remove_pin "$id" || exit 1
         done <<< "$clip_ids"
         notify_pilot "Entry Purged" "Clipboard item and thumbnail cache removed."
+        continue
         ;;
 
     11) # Alt+Shift+Delete — Wipe All (Nuke)
@@ -432,6 +436,7 @@ case $exit_code in
         rm -rf "${CACHE_DIR:?}"/*
         rm -rf "$HOME/.cache/pilot-hydra"/*
         notify-send -u critical -a "Titanfall Systems" "DATABASE PURGED" "History and Hydra Cache erased."
+        exit 0
         ;;
 
     13) # Alt+E — Edit Selection (Annotate Screenshots with Satty/Swappy / Edit Text)
@@ -542,6 +547,7 @@ case $exit_code in
                 rm -f "$tmp_file"
             fi
         fi
+        exit 0
         ;;
 
     14) # Alt+O — Open URL(s) (Supports multiple URLs & text with embedded links)
@@ -566,6 +572,7 @@ case $exit_code in
             done
             notify_pilot "Uplink Active" "Opening ${open_count} URL(s) in browser..."
         fi
+        exit 0
         ;;
 
     15) # Alt+S — Pin / Unpin Selection (pinned items float to the top)
@@ -577,6 +584,9 @@ case $exit_code in
                 echo "$id" >> "$PINS_FILE"
             fi
         done <<< "$clip_ids"
-        notify_pilot "Pin Toggled" "Clipboard pin state updated. Reopen to see the new order."
+        notify_pilot "Pin Toggled" "Clipboard pin state updated."
+        continue
         ;;
 esac
+exit 0
+done

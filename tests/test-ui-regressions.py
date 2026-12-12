@@ -38,8 +38,16 @@ esac
             "rofi",
             """#!/bin/bash
 cat > "$ROFI_INPUT_FILE"
-printf '%s' "$ROFI_SELECTION"
-exit "$ROFI_EXIT_CODE"
+countf="${ROFI_INPUT_FILE}.count"
+n=$(cat "$countf" 2>/dev/null || echo 0)
+n=$((n + 1))
+echo "$n" > "$countf"
+if [ "$n" -eq 1 ]; then
+    printf '%s' "$ROFI_SELECTION"
+    exit "$ROFI_EXIT_CODE"
+fi
+printf '%s' ""
+exit 0
 """,
         )
         self._write_stub("pgrep", "#!/bin/bash\nexit 1\n")
