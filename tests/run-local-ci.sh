@@ -88,6 +88,9 @@ fi
 # --- 8f. INSTALLER FIRST-RUN TESTS (TASK-016) ---
 "$ROOT_DIR/tests/test-installer-firstrun.sh"
 
+# --- 8g. MIRROR-HOTPLUG DISPATCH TESTS ---
+"$ROOT_DIR/tests/test-mirror-hotplug.sh"
+
 # --- 9. PERMISSIONS CHECK ---
 echo "▶ Checking Executable Bits on Scripts..."
 perm_fail=0
@@ -138,5 +141,5 @@ echo "  ✅ Passed: No secret files tracked."
 
 echo ""
 echo "========================================================"
-echo "  🎉 ALL 14 LOCAL CI CHECKS PASSED SUCCESSFULLY!"
+echo "  🎉 ALL 15 LOCAL CI CHECKS PASSED SUCCESSFULLY!"
 echo "========================================================"
