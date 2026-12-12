@@ -98,6 +98,27 @@ if [ -d "$THEME_DIR/Themes" ]; then
     sudo cp "$DOTFILES_DIR/sddm/astronaut/theme.conf.user" "$THEME_DIR/Themes/astronaut.conf.user"
 fi
 
+# --- 4b. OVERLAY HOST-VAULT BACKGROUND ---
+# The tracked template stays at its shipped default. A user's chosen background
+# is stored privately in hosts/$TARGET/sddm-background and overlaid here so it
+# survives redeploys without polluting the repository.
+HOST_BG_STATE="$DOTFILES_DIR/hosts/$TARGET/sddm-background"
+if [ -f "$HOST_BG_STATE" ]; then
+    HOST_BG_SRC=$(sed -n '1p' "$HOST_BG_STATE" | tr -d '\r')
+    if [ -n "$HOST_BG_SRC" ] && [ -f "$HOST_BG_SRC" ]; then
+        print_step ">> Restoring saved SDDM background from host vault..."
+        HOST_BG_DEST="$THEME_DIR/Movies/$(basename "$HOST_BG_SRC")"
+        sudo mkdir -p "$THEME_DIR/Movies"
+        sudo cp -f "$HOST_BG_SRC" "$HOST_BG_DEST"
+        for target in "$THEME_DIR/theme.conf.user" "$THEME_DIR/Themes/astronaut.conf.user"; do
+            [ -f "$target" ] && sudo sed -i -E "s|^Background=.*|Background=\"$HOST_BG_DEST\"|" "$target"
+        done
+        print_success "Restored login background: $(basename "$HOST_BG_SRC")."
+    else
+        print_warning "Saved SDDM background in host vault is missing; using shipped default."
+    fi
+fi
+
 # --- 5. Permissions ---
 print_step ">> Securing file permissions for sddm user..."
 sudo chown -R sddm:sddm "$THEME_DIR/Movies"

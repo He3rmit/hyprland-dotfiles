@@ -194,7 +194,7 @@ class ConfigAndWallpaperTests(unittest.TestCase):
         stub.write_text(content, encoding="utf-8")
         stub.chmod(0o755)
 
-    def test_wallpaper_command_updates_deployed_and_repository_configs(self):
+    def test_wallpaper_command_updates_deployed_confs_and_writes_state(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
             repo = root / "repo"
@@ -205,7 +205,8 @@ class ConfigAndWallpaperTests(unittest.TestCase):
             repo_conf = repo / "sddm/astronaut/theme.conf.user"
             deployed_conf = theme / "theme.conf.user"
             nested_conf = theme / "Themes/astronaut.conf.user"
-            for path in (script.parent, repo_conf.parent, theme / "Themes", bin_dir):
+            state_file = root / "hosts/demo/sddm-background"
+            for path in (script.parent, repo_conf.parent, theme / "Themes", bin_dir, state_file.parent):
                 path.mkdir(parents=True, exist_ok=True)
             shutil.copy2(PILOT_CONTROL, script)
             asset.write_bytes(b"wallpaper fixture")
@@ -218,6 +219,7 @@ class ConfigAndWallpaperTests(unittest.TestCase):
                 {
                     "PATH": f"{bin_dir}:/usr/bin:/bin",
                     "PILOT_SDDM_THEME_DIR": str(theme),
+                    "PILOT_SDDM_STATE": str(state_file),
                 }
             )
             result = subprocess.run(
@@ -230,8 +232,12 @@ class ConfigAndWallpaperTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             expected = f'Background="{theme / "Movies/new-wallpaper.jpg"}"'
-            for config_path in (repo_conf, deployed_conf, nested_conf):
+            for config_path in (deployed_conf, nested_conf):
                 self.assertEqual(config_path.read_text(encoding="utf-8").strip(), expected)
+            # The repository template must stay pristine (local-first design).
+            self.assertEqual(repo_conf.read_text(encoding="utf-8").strip(), 'Background="old.jpg"')
+            # The personal choice is persisted to the host vault instead.
+            self.assertEqual(state_file.read_text(encoding="utf-8").strip(), str(asset))
             self.assertEqual((theme / "Movies/new-wallpaper.jpg").read_bytes(), asset.read_bytes())
 
             missing = subprocess.run(
@@ -258,7 +264,8 @@ class ConfigAndWallpaperTests(unittest.TestCase):
             deployed_conf = theme / "theme.conf.user"
             stale = movies / "stale.jpg"
             default_video = movies / "titanfall_intro_cinematic.mp4"
-            for path in (script.parent, repo_conf.parent, bin_dir, movies):
+            state_file = root / "hosts/demo/sddm-background"
+            for path in (script.parent, repo_conf.parent, bin_dir, movies, state_file.parent):
                 path.mkdir(parents=True, exist_ok=True)
             shutil.copy2(PILOT_CONTROL, script)
             asset.write_bytes(b"fresh")
@@ -273,6 +280,7 @@ class ConfigAndWallpaperTests(unittest.TestCase):
                 {
                     "PATH": f"{bin_dir}:/usr/bin:/bin",
                     "PILOT_SDDM_THEME_DIR": str(theme),
+                    "PILOT_SDDM_STATE": str(state_file),
                 }
             )
             result = subprocess.run(
@@ -291,6 +299,12 @@ class ConfigAndWallpaperTests(unittest.TestCase):
                 deployed_conf.read_text(encoding="utf-8").strip(),
                 f'Background="{movies / "fresh.jpg"}"',
             )
+            # Repository template untouched; choice persisted to the host vault.
+            self.assertEqual(
+                repo_conf.read_text(encoding="utf-8").strip(),
+                'Background="/usr/share/default.mp4"',
+            )
+            self.assertEqual(state_file.read_text(encoding="utf-8").strip(), str(asset))
 
     @unittest.skipUnless(shutil.which("shellcheck"), "shellcheck is not installed")
     def test_cliphist_script_passes_shellcheck(self):
