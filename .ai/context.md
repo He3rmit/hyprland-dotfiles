@@ -26,7 +26,7 @@
 ## CI/CD Pipeline
 
 - Tests are run via GitHub Actions (`.github/workflows/ci.yml`).
-- The local equivalent is `./tests/run-local-ci.sh` (15-point sanity check).
+- The local equivalent is `./tests/run-local-ci.sh` (16-point sanity check).
 - Do not modify `.github/workflows/` files unless it is outdated or does not follow the architecture set by the dotfiles themselves.
 
 ## Runtime & Architecture Quirks

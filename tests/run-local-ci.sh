@@ -91,6 +91,9 @@ fi
 # --- 8g. MIRROR-HOTPLUG DISPATCH TESTS ---
 "$ROOT_DIR/tests/test-mirror-hotplug.sh"
 
+# --- 8h. GAMEMODE VISUAL RESTORE TESTS ---
+"$ROOT_DIR/tests/test-gamemode.sh"
+
 # --- 9. PERMISSIONS CHECK ---
 echo "▶ Checking Executable Bits on Scripts..."
 perm_fail=0
@@ -141,5 +144,5 @@ echo "  ✅ Passed: No secret files tracked."
 
 echo ""
 echo "========================================================"
-echo "  🎉 ALL 15 LOCAL CI CHECKS PASSED SUCCESSFULLY!"
+echo "  🎉 ALL 16 LOCAL CI CHECKS PASSED SUCCESSFULLY!"
 echo "========================================================"

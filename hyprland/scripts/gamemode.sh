@@ -9,6 +9,7 @@
 
 STATE_FILE="/tmp/hypr-gamemode.active"
 PROFILE_FILE="/tmp/hypr-gamemode.profile"
+VISUAL_SNAPSHOT="/tmp/hypr-gamemode.visuals"
 
 notify_game() {
     local title="$1"
@@ -16,6 +17,97 @@ notify_game() {
     local urgency="${3:-low}"
     local icon="${4:-input-gaming}"
     notify-send -a "Game Mode" -u "$urgency" -i "$icon" -h string:x-canonical-private-synchronous:sys-gamemode "$title" "$msg" 2>/dev/null &
+}
+
+get_option_value() {
+    local name="$1"
+    local out val
+    out=$(hyprctl getoption "$name" 2>/dev/null) || return 1
+    val=$(printf '%s\n' "$out" | sed -nE 's/^[[:space:]]*(int|float|bool|str):[[:space:]]*(.*)$/\2/p' | head -n1)
+    if [[ -z "$val" ]]; then
+        val=$(printf '%s\n' "$out" | tail -n1 | sed -E 's/^[[:space:]]+//; s/^[A-Za-z_]+:[[:space:]]*//')
+    fi
+    [[ -n "$val" ]] || return 1
+    printf '%s\n' "$val"
+}
+
+normalize_bool() {
+    case "$1" in
+        1|true|True|TRUE)    printf 'true\n' ;;
+        0|false|False|FALSE) printf 'false\n' ;;
+        *)                   printf '%s\n' "$1" ;;
+    esac
+}
+
+# Snapshot the live visual options before game mode mutates them, so disabling
+# can restore the exact previous values (including gaps/rounding/opacity, which
+# modules/visuals.lua does not set).
+snapshot_visuals() {
+    rm -f "$VISUAL_SNAPSHOT"
+    local a_enabled b_enabled s_enabled rounding active_op inactive_op gaps_in gaps_out border_size
+    a_enabled=$(get_option_value "animations:enabled") || return 0
+    b_enabled=$(get_option_value "decoration:blur:enabled") || return 0
+    s_enabled=$(get_option_value "decoration:shadow:enabled") || return 0
+    rounding=$(get_option_value "decoration:rounding") || return 0
+    active_op=$(get_option_value "decoration:active_opacity") || return 0
+    inactive_op=$(get_option_value "decoration:inactive_opacity") || return 0
+    gaps_in=$(get_option_value "general:gaps_in") || return 0
+    gaps_out=$(get_option_value "general:gaps_out") || return 0
+    border_size=$(get_option_value "general:border_size") || return 0
+
+    {
+        printf 'animations_enabled=%s\n' "$(normalize_bool "$a_enabled")"
+        printf 'blur_enabled=%s\n' "$(normalize_bool "$b_enabled")"
+        printf 'shadow_enabled=%s\n' "$(normalize_bool "$s_enabled")"
+        printf 'rounding=%s\n' "$rounding"
+        printf 'active_opacity=%s\n' "$active_op"
+        printf 'inactive_opacity=%s\n' "$inactive_op"
+        printf 'gaps_in=%s\n' "$gaps_in"
+        printf 'gaps_out=%s\n' "$gaps_out"
+        printf 'border_size=%s\n' "$border_size"
+    } > "$VISUAL_SNAPSHOT"
+}
+
+restore_visuals_snapshot() {
+    [[ -f "$VISUAL_SNAPSHOT" ]] || return 0
+    local a_enabled="" b_enabled="" s_enabled="" rounding="" active_op="" inactive_op="" gaps_in="" gaps_out="" border_size=""
+    local key val
+    while IFS='=' read -r key val; do
+        case "$key" in
+            animations_enabled) a_enabled="$val" ;;
+            blur_enabled)       b_enabled="$val" ;;
+            shadow_enabled)     s_enabled="$val" ;;
+            rounding)           rounding="$val" ;;
+            active_opacity)     active_op="$val" ;;
+            inactive_opacity)   inactive_op="$val" ;;
+            gaps_in)            gaps_in="$val" ;;
+            gaps_out)           gaps_out="$val" ;;
+            border_size)        border_size="$val" ;;
+        esac
+    done < "$VISUAL_SNAPSHOT"
+    rm -f "$VISUAL_SNAPSHOT"
+
+    # Only apply if every captured value is a safe boolean/number literal.
+    local v
+    for v in "$a_enabled" "$b_enabled" "$s_enabled" "$rounding" "$active_op" "$inactive_op" "$gaps_in" "$gaps_out" "$border_size"; do
+        [[ "$v" =~ ^(true|false|-?[0-9]+([.][0-9]+)?)$ ]] || return 0
+    done
+
+    hyprctl eval "hl.config({
+        animations = { enabled = $a_enabled },
+        decoration = {
+            blur = { enabled = $b_enabled },
+            shadow = { enabled = $s_enabled },
+            rounding = $rounding,
+            active_opacity = $active_op,
+            inactive_opacity = $inactive_op,
+        },
+        general = {
+            gaps_in = $gaps_in,
+            gaps_out = $gaps_out,
+            border_size = $border_size,
+        }
+    })" >/dev/null 2>&1
 }
 
 is_active() {
@@ -30,6 +122,9 @@ is_active() {
 }
 
 enable_gamemode() {
+    # Capture the current visual values BEFORE mutating them.
+    snapshot_visuals
+
     # 1. Native Lua Parser (Hyprland v0.50+ / bilingual runtime)
     hyprctl eval "hl.config({
         animations = { enabled = false },
@@ -64,8 +159,12 @@ enable_gamemode() {
 }
 
 disable_gamemode() {
-    # 1. Immediately re-enable animations and restore user visuals live (zero compositor reload / zero surface flicker)
-    hyprctl eval "package.loaded['modules.visuals'] = nil; require('modules.visuals'); pcall(require, 'user-visuals')" >/dev/null 2>&1
+    # 1. Re-run visuals and host overrides live (clear BOTH caches so user-visuals
+    #    overrides like blur/tearing are re-applied, not served from module cache).
+    hyprctl eval "package.loaded['modules.visuals'] = nil; package.loaded['user-visuals'] = nil; require('modules.visuals'); pcall(require, 'user-visuals')" >/dev/null 2>&1
+
+    # 2. Restore exact pre-gamemode gaps/rounding/opacity/border/toggles.
+    restore_visuals_snapshot
 
     # 3. Cleanly restart hypridle with fresh timers (prevents stale idle lock events)
     if ! pgrep -x hypridle >/dev/null 2>&1; then
