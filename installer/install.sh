@@ -10,7 +10,7 @@ export INSTALLER_DIR DOTFILES_DIR
 
 source "$INSTALLER_DIR/scripts/utils.sh"
 
---# ── 0b. FIRST-TIMER WAYBAR SETUP ───────────────────────────────────────────────
+# ── 0b. FIRST-TIMER WAYBAR SETUP ───────────────────────────────────────────────
 # Prompt (interactive only) for the initial Waybar layout, screen edge, and style,
 # then persist the choices into the host profile. When stdin is not a TTY this
 # helper is a no-op (its guard returns immediately), so it never blocks. Note: the

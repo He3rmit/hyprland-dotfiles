@@ -58,6 +58,11 @@ set -e
 [[ "$noninteractive_rc" -ne 0 ]] || fail "install.sh should refuse a non-TTY run, but it exited 0"
 printf '%s' "$noninteractive_out" | grep -qF 'interactive-only' \
     || fail "non-TTY install.sh did not print a clear interactive-only message"
+# Guard against malformed lines (e.g. a '--#' typo) executing as commands
+# before the TTY guard is reached, even where ShellCheck is unavailable.
+if printf '%s' "$noninteractive_out" | grep -qF 'command not found'; then
+    fail "non-TTY install.sh emitted an unexpected 'command not found' error"
+fi
 echo "  ✅ Non-TTY full-installer run fails fast with a clear message."
 
 echo "  🎉 Installer first-run tests passed."
