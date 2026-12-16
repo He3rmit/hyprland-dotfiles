@@ -185,7 +185,12 @@ handle_scan() {
     notify_bt "Bluetooth" "Scanning for nearby devices (and discoverable for 60s)..."
     bluetoothctl discoverable on >/dev/null 2>&1
     bluetoothctl discoverable-timeout 60 >/dev/null 2>&1
-    bluetoothctl --timeout 5 scan on >/dev/null 2>&1
+
+    # BlueZ 5.88: `scan on` covers both LE + Classic (per bluetoothctl(1)),
+    # so keep a single discovery session and just widen the window. The old
+    # 5s scan was too short for intermittent BLE advertisements; splitting
+    # into `scan le` + `scan bredr` broke pairing, so don't do that again.
+    bluetoothctl --timeout 10 scan on >/dev/null 2>&1
 
     local discovered=()
     local paired_macs

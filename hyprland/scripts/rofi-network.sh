@@ -304,8 +304,10 @@ main() {
             ;;
         *"Rescan Wi-Fi"*)
             notify_net "Wi-Fi" "Rescanning wireless networks..."
-            nmcli dev wifi rescan 2>/dev/null
-            sleep 1
+            # Active rescan blocks until the driver finishes (a fixed 1s sleep
+            # was shorter than many drivers' scan time, so the menu re-rendered
+            # the stale cache).
+            nmcli -t -f SSID device wifi list --rescan yes >/dev/null 2>&1
             exec "$0"
             ;;
         "● "*)
