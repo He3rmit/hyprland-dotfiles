@@ -7,7 +7,11 @@ Features:
   - Displays Workspace badges, window titles, app classes, and high-res icons.
   - Enter: Instantly focus and switch to the selected window's workspace.
   - Alt+Delete: Remotely close the selected window without switching to it (switcher stays open).
+  - Alt+Shift+Delete: Close ALL listed windows and exit.
   - Alt+M: Pull the selected window to the current active workspace (switcher stays open).
+  - Footnote (revisit): a force-kill-on-selected variant (hl.dsp.window.kill) was prototyped
+    and removed because a Shift+letter rofi chord is typed into the entry instead of binding;
+    if revisited, use a non-ambiguous chord (e.g. Alt+k) or the proper uppercase/keysym.
 """
 
 import json
@@ -156,9 +160,15 @@ def notify(icon: str, title: str, body: str):
 
 def main():
     icon_map = get_icon_map()
+    closed_addresses = set()
 
     while True:
         valid_clients = fetch_clients()
+        # Graceful close (WM_DELETE) is async; hide windows we just asked to close so
+        # the refreshed list gives immediate feedback. They reappear next session
+        # if the app refused to exit.
+        if closed_addresses:
+            valid_clients = [c for c in valid_clients if c.get("address") not in closed_addresses]
         if not valid_clients:
             subprocess.run([
                 "notify-send",
@@ -172,7 +182,7 @@ def main():
         rofi_input, display_map = build_menu(valid_clients, icon_map)
 
         ws_id = active_workspace_id()
-        mesg = "Enter: Focus Window  |  Alt+Delete: Close Window  |  Alt+M: Pull here"
+        mesg = "Enter: Focus  |  Alt+Delete: Close  |  Alt+Shift+Delete: Close All  |  Alt+M: Pull here"
         if ws_id is not None:
             mesg += f" (ws {ws_id})"
         mesg += "  |  Esc: Cancel"
@@ -185,6 +195,7 @@ def main():
             "-show-icons",
             "-kb-custom-1", "Alt+Delete",
             "-kb-custom-2", "Alt+m",
+            "-kb-custom-3", "Alt+Shift+Delete",
             "-mesg", mesg,
         ]
 
@@ -213,6 +224,7 @@ def main():
             target = resolve_target(proc.stdout, valid_clients, display_map)
             if target:
                 close_window(target["address"])
+                closed_addresses.add(target["address"])
                 notify("window-close", "Window Terminated", f"Closed {target.get('title', 'window')}")
             continue
 
@@ -223,6 +235,14 @@ def main():
                 pull_window(target["address"], ws_id)
                 notify("go-next", "Window Pulled", f"Moved {target.get('title', 'window')} to workspace {ws_id}")
             continue
+
+        # Alt+Shift+Delete → close every listed window and exit
+        if proc.returncode == 12:
+            count = len(valid_clients)
+            for client in valid_clients:
+                close_window(client["address"])
+            notify("window-close", "All Windows Closed", f"Closed {count} window(s)")
+            sys.exit(0)
 
         # Esc / cancel
         if proc.returncode != 0:
