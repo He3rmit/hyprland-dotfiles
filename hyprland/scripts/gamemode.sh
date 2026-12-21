@@ -16,7 +16,10 @@ notify_game() {
     local msg="$2"
     local urgency="${3:-low}"
     local icon="${4:-input-gaming}"
-    notify-send -a "Game Mode" -u "$urgency" -i "$icon" -h string:x-canonical-private-synchronous:sys-gamemode "$title" "$msg" 2>/dev/null &
+    # Delay the toast so it can't reach SwayNC while the toggle command is
+    # still being handled (same crash/restart class as the mute/night-light
+    # toasts). Detached subshell, so the caller never blocks.
+    ( sleep 0.25; exec notify-send -a "Game Mode" -u "$urgency" -i "$icon" -h string:x-canonical-private-synchronous:sys-gamemode "$title" "$msg" ) >/dev/null 2>&1 &
 }
 
 get_option_value() {

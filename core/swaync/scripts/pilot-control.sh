@@ -69,6 +69,7 @@ case "$1" in
                     while pgrep -u "$UID" -x hyprsunset >/dev/null; do sleep 0.05; done
                     hyprctl dispatch "hl.dsp.exec_cmd(\"hyprsunset $SUNSET_ARGS\")" >/dev/null 2>&1
                     touch "$STATE_FILE"
+                    sleep 0.25
                     notify-send -a "Night Light" -u low -i "weather-clear-night" -h string:x-canonical-private-synchronous:sys-sunset "Night Light" "Engaged 🌙" 2>/dev/null
                 ' </dev/null >/dev/null 2>&1 &
             )
@@ -80,6 +81,7 @@ case "$1" in
                     while pgrep -u "$UID" -x hyprsunset >/dev/null; do sleep 0.05; done
                     hyprctl dispatch "hl.dsp.exec_cmd(\"hyprsunset\")" >/dev/null 2>&1
                     rm -f "$STATE_FILE"
+                    sleep 0.25
                     notify-send -a "Night Light" -u low -i "weather-clear" -h string:x-canonical-private-synchronous:sys-sunset "Night Light" "Disabled (Schedule Restored) ☀️" 2>/dev/null
                 ' </dev/null >/dev/null 2>&1 &
             )
@@ -93,12 +95,14 @@ case "$1" in
                         while pgrep -u "$UID" -x hyprsunset >/dev/null; do sleep 0.05; done
                         hyprctl dispatch "hl.dsp.exec_cmd(\"hyprsunset\")" >/dev/null 2>&1
                         rm -f "$STATE_FILE"
+                        sleep 0.25
                         notify-send -a "Night Light" -u low -i "weather-clear" -h string:x-canonical-private-synchronous:sys-sunset "Night Light" "Disabled (Schedule Restored) ☀️" 2>/dev/null
                     else
                         pkill -x hyprsunset 2>/dev/null
                         while pgrep -u "$UID" -x hyprsunset >/dev/null; do sleep 0.05; done
                         hyprctl dispatch "hl.dsp.exec_cmd(\"hyprsunset $SUNSET_ARGS\")" >/dev/null 2>&1
                         touch "$STATE_FILE"
+                        sleep 0.25
                         notify-send -a "Night Light" -u low -i "weather-clear-night" -h string:x-canonical-private-synchronous:sys-sunset "Night Light" "Engaged 🌙" 2>/dev/null
                     fi
                 ' </dev/null >/dev/null 2>&1 &
@@ -146,12 +150,14 @@ case "$1" in
         else
             mkdir -p "$(dirname "$PRESENTATION_STATE_FILE")" && : > "$PRESENTATION_STATE_FILE"
         fi
-        # Decoupled feedback toast (same crash-safe pattern as mute/gamemode):
-        # a synchronous notify-send inside the SwayNC callback can crash/restart it.
+        # Decoupled + delayed feedback toast: a notify-send delivered while
+        # SwayNC is still finishing the tile callback can crash/restart it
+        # (same class as the old game-mode/night-light crashes). The short
+        # sleep lets the callback/child-watch settle first.
         if [ -f "$PRESENTATION_STATE_FILE" ]; then
-            (nohup notify-send -a "Presentation Mode" -u low -i "video-display" -h string:x-canonical-private-synchronous:sys-presentation "Presentation Mode" "Enabled — idle inhibited" </dev/null >/dev/null 2>&1 &)
+            (nohup bash -c 'sleep 0.25; exec notify-send -a "Presentation Mode" -u low -i "video-display" -h string:x-canonical-private-synchronous:sys-presentation "Presentation Mode" "Enabled — idle inhibited"' </dev/null >/dev/null 2>&1 &)
         else
-            (nohup notify-send -a "Presentation Mode" -u low -i "video-display" -h string:x-canonical-private-synchronous:sys-presentation "Presentation Mode" "Disabled — idle restored" </dev/null >/dev/null 2>&1 &)
+            (nohup bash -c 'sleep 0.25; exec notify-send -a "Presentation Mode" -u low -i "video-display" -h string:x-canonical-private-synchronous:sys-presentation "Presentation Mode" "Disabled — idle restored"' </dev/null >/dev/null 2>&1 &)
         fi
         ;;
     presentation-mode-status)
