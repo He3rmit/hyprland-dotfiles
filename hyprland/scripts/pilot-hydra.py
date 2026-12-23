@@ -7,6 +7,7 @@ import time
 import hashlib
 import threading
 import subprocess
+import shutil
 import requests
 import concurrent.futures
 
@@ -29,6 +30,29 @@ def redact_secrets(value):
 
 os.makedirs(CACHE_DIR, exist_ok=True)
 EMOJI_CACHE = os.path.join(os.path.expanduser("~/.cache/pilot-hydra"), "emojis.cache")
+
+
+def get_capture_dir():
+    """Return a capture dir readable by sandboxed (Flatpak) chat/browser apps.
+
+    Flatpak apps can see XDG user dirs like ~/Downloads, but not ~/.cache or
+    private /tmp, so files handed over via text/uri-list must live there.
+    """
+    base = None
+    try:
+        out = subprocess.run(
+            ["xdg-user-dir", "DOWNLOAD"],
+            capture_output=True, text=True, timeout=2
+        ).stdout.strip()
+        if out and os.path.isdir(out):
+            base = out
+    except Exception:
+        pass
+    if not base:
+        base = os.path.expanduser("~/Downloads")
+    path = os.path.join(base, "media-hub")
+    os.makedirs(path, exist_ok=True)
+    return path
 
 # ─── THEME ENGINE (Pywal Integrated) ──────────────────────────────────────────
 
@@ -562,8 +586,19 @@ class HydraHub(Gtk.Window):
     def _capture_url(self, url):
         try:
             url_hash = hashlib.md5(url.encode()).hexdigest()[:12]
-            cache_dir = os.path.expanduser("~/.cache/pilot-hydra")
-            os.makedirs(cache_dir, exist_ok=True)
+            cache_dir = get_capture_dir()
+
+            def _is_valid(path):
+                try:
+                    if os.path.getsize(path) < 64:
+                        return False
+                    with open(path, "rb") as f:
+                        head = f.read(12)
+                    return (head[:3] == b"GIF"
+                            or head[:8] == b"\x89PNG\r\n\x1a\n"
+                            or (head[:4] == b"RIFF" and head[8:12] == b"WEBP"))
+                except OSError:
+                    return False
 
             ext = ".gif"
             url_clean = url.lower().split("?")[0]
@@ -574,15 +609,24 @@ class HydraHub(Gtk.Window):
 
             cache_file = os.path.join(cache_dir, f"ck_{url_hash}{ext}")
 
-            # 1. Download full animated GIF or Sticker (only if not already cached)
-            if not os.path.exists(cache_file):
-                data = requests.get(url, timeout=10).content
+            # 1. Download full animated GIF or Sticker (only if a valid file is missing)
+            if not _is_valid(cache_file):
+                r = requests.get(url, timeout=15)
+                data = r.content
+                if r.status_code != 200 or len(data) < 64:
+                    print(f"[Hydra] capture failed: HTTP {r.status_code}, {len(data)} bytes")
+                    self._notify("Upload Failed", f"Download error ({r.status_code})")
+                    return
                 if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
                     ext = ".webp"
                 elif data[:8] == b"\x89PNG\r\n\x1a\n":
                     ext = ".png"
                 elif data[:3] == b"GIF":
                     ext = ".gif"
+                else:
+                    print(f"[Hydra] capture failed: unexpected response {data[:8]!r}")
+                    self._notify("Upload Failed", "Unsupported media response")
+                    return
                 cache_file = os.path.join(cache_dir, f"ck_{url_hash}{ext}")
                 with open(cache_file, "wb") as f:
                     f.write(data)
@@ -603,29 +647,44 @@ class HydraHub(Gtk.Window):
             print(f"[Hydra] capture error: {redact_secrets(e)}")
 
     def _cleanup_cache(self):
-        """Purge cached files older than 24 hours to keep the pilot hub lean."""
+        """Purge stale capture files (24h) and emoji cache (30d)."""
         try:
-            cache_dir = os.path.expanduser("~/.cache/pilot-hydra")
-            if not os.path.exists(cache_dir):
-                return
             now = time.time()
-            for f in os.listdir(cache_dir):
-                path = os.path.join(cache_dir, f)
-                if os.stat(path).st_mtime < now - 86400:
-                    os.remove(path)
+            for d in (get_capture_dir(), os.path.expanduser("~/.cache/pilot-hydra")):
+                if not os.path.isdir(d):
+                    continue
+                for f in os.listdir(d):
+                    if f == "emojis.cache":
+                        continue
+                    path = os.path.join(d, f)
+                    if os.path.isfile(path) and os.stat(path).st_mtime < now - 86400:
+                        os.remove(path)
+            emoji = os.path.expanduser("~/.cache/pilot-hydra/emojis.cache")
+            if os.path.exists(emoji) and os.path.getmtime(emoji) < now - (86400 * 30):
+                os.remove(emoji)
         except Exception as e:
             print(f"[Hydra] cleanup error: {e}")
 
 
     def _on_click_local(self, btn, path):
         def _worker():
-            # Using File URI protocol for widest compatibility with chat apps
-            file_uri = f"file://{os.path.abspath(path)}"
-            subprocess.run(
-                ["wl-copy", "--type", "text/uri-list"],
-                input=file_uri.encode()
-            )
-            self._notify("Captured", "Vault item ready — Ctrl+V to upload.")
+            try:
+                # Stage into the capture dir so sandboxed apps (Flatpak) can read it
+                capture_dir = get_capture_dir()
+                digest = hashlib.md5(os.path.abspath(path).encode()).hexdigest()[:12]
+                ext = os.path.splitext(path)[1].lower() or ".gif"
+                staged = os.path.join(capture_dir, f"ck_local_{digest}{ext}")
+                if not os.path.exists(staged) or os.path.getsize(staged) != os.path.getsize(path):
+                    shutil.copy2(path, staged)
+                file_uri = f"file://{staged}"
+                subprocess.run(
+                    ["wl-copy", "--type", "text/uri-list"],
+                    input=file_uri.encode()
+                )
+                self._notify("Captured", "Vault item ready — Ctrl+V to upload.")
+            except Exception as e:
+                print(f"[Hydra] local capture error: {redact_secrets(e)}")
+                self._notify("Upload Failed", "Could not prepare vault item")
         threading.Thread(target=_worker, daemon=True).start()
 
     def _copy_text(self, text):
