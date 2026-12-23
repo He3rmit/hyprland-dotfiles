@@ -2,6 +2,7 @@
 
 import os
 import json
+import re
 import time
 import hashlib
 import threading
@@ -20,6 +21,11 @@ from gi.repository import Gtk, Gdk, GdkPixbuf, GLib
 SECRETS_FILE = os.path.expanduser("~/.secrets.sh")
 STICKER_DIR  = os.path.expanduser("~/Pictures/Stickers")
 CACHE_DIR    = "/tmp/pilot-hydra"
+
+
+def redact_secrets(value):
+    """Strip API credentials from URLs before logging."""
+    return re.sub(r"(?i)((?:api_key|key)=)[^&\s\"']+", r"\1***", str(value))
 
 os.makedirs(CACHE_DIR, exist_ok=True)
 EMOJI_CACHE = os.path.join(os.path.expanduser("~/.cache/pilot-hydra"), "emojis.cache")
@@ -320,7 +326,7 @@ class HydraHub(Gtk.Window):
         if self.search_gen != gen:
             return
 
-        print(f"[Hydra/Media] ({gen}) {url}")
+        print(f"[Hydra/Media] ({gen}) {provider} request")
         try:
             r = requests.get(url, timeout=6)
             if self.search_gen != gen or r.status_code != 200:
@@ -397,7 +403,7 @@ class HydraHub(Gtk.Window):
             if self.search_gen == gen:
                 GLib.idle_add(grid.show_all)
         except Exception as e:
-            print(f"[Hydra/Media] fetch error: {e}")
+            print(f"[Hydra/Media] fetch error: {redact_secrets(e)}")
 
     # ─── LOCAL VAULT ─────────────────────────────────────────────────────────
 
@@ -594,7 +600,7 @@ class HydraHub(Gtk.Window):
                 "Media cached → Ctrl+V to Upload"
             )
         except Exception as e:
-            print(f"[Hydra] capture error: {e}")
+            print(f"[Hydra] capture error: {redact_secrets(e)}")
 
     def _cleanup_cache(self):
         """Purge cached files older than 24 hours to keep the pilot hub lean."""
